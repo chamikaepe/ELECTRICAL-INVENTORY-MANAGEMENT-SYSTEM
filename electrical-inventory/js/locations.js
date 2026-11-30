@@ -1,8 +1,10 @@
-// EXIMUS Electrical Inventory Management System
-// locations.js - 16 Locations Management, Photo Uploads & Stored Stock Tracking
+// EXIMUS POWER AND ENERGY — EPE-INVENTORY [INVENTORY MANAGEMENT]
+// locations.js - 5 Stock Handling Points, Physical/Virtual Centers & Storage Containers
 
 const EximusLocations = {
+  currentTab: "points", // 'points' | 'containers'
   locations: [],
+  centers: [],
   locationPhotos: {},
 
   async init() {
@@ -11,7 +13,7 @@ const EximusLocations = {
 
     window.addEventListener("eximus:storage_changed", (e) => {
       const store = e.detail.storeName;
-      if (store === "locations" || store === "location_photos" || store === "master_items" || store === "all") {
+      if (store === "locations" || store === "location_photos" || store === "warehouses" || store === "master_items" || store === "all") {
         this.loadLocations();
       }
     });
@@ -27,8 +29,30 @@ const EximusLocations = {
     }
   },
 
+  switchTab(tab) {
+    this.currentTab = tab === "containers" ? "containers" : "points";
+    const pointsView = document.getElementById("locationsHandlingPointsView");
+    const containersView = document.getElementById("locationsContainersView");
+    const btnPoints = document.getElementById("locTabBtnHandlingPoints");
+    const btnContainers = document.getElementById("locTabBtnContainers");
+
+    if (this.currentTab === "points") {
+      pointsView?.classList.remove("hidden");
+      containersView?.classList.add("hidden");
+      if (btnPoints) btnPoints.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-xs transition flex items-center gap-1.5";
+      if (btnContainers) btnContainers.className = "px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5";
+    } else {
+      pointsView?.classList.add("hidden");
+      containersView?.classList.remove("hidden");
+      if (btnPoints) btnPoints.className = "px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5";
+      if (btnContainers) btnContainers.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-xs transition flex items-center gap-1.5";
+    }
+    if (window.lucide) lucide.createIcons();
+  },
+
   async loadLocations() {
     this.locations = await EximusStorage.getAll("locations");
+    this.centers = await EximusStorage.getWarehouses();
 
     // Load photos
     const photos = await EximusStorage.getAll("location_photos");
@@ -37,7 +61,158 @@ const EximusLocations = {
       this.locationPhotos[p.location_id] = p.photo_data;
     });
 
+    await this.renderHandlingPoints();
     await this.renderLocationCards();
+  },
+
+  async renderHandlingPoints() {
+    const container = document.getElementById("handlingPointsGridContainer");
+    if (!container) return;
+
+    const items = await EximusStorage.getAll("master_items");
+    const points = window.EPE_CONFIG?.HANDLING_POINTS || [];
+
+    container.innerHTML = points
+      .map((hp) => {
+        const hpCenters = this.centers.filter((c) => (c.handling_point || "HEAD_OFFICE") === hp.id);
+        let hpSKUs = 0;
+        let hpUnits = 0;
+        hpCenters.forEach((c) => {
+          items.forEach((item) => {
+            const qty = Number(item.warehouse_stock?.[c.id] || 0);
+            if (qty > 0) {
+              hpSKUs++;
+              hpUnits += qty;
+            }
+          });
+        });
+
+        const addLabel = hp.id === "BRANCHES"
+          ? "+ Add Branch Center"
+          : hp.id === "PROJECTS_SITES"
+            ? "+ Add Project / Site (CR / BR)"
+            : "+ Add Physical / Virtual Center";
+
+        return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0 shadow-xs" style="background-color: ${hp.color}">
+                <i data-lucide="${hp.icon}" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-200/80 text-slate-700">POINT 0${hp.no}</span>
+                  <h4 class="text-sm sm:text-base font-extrabold text-slate-900">${EximusUtils.escapeHTML(hp.name)}</h4>
+                  <span class="text-[11px] font-semibold text-slate-500">${hpCenters.length} Center${hpCenters.length === 1 ? "" : "s"} &bull; ${hpUnits.toLocaleString()} Units</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${EximusUtils.escapeHTML(hp.description)}</p>
+              </div>
+            </div>
+            <button onclick="EximusTransfers.openCreateCenterModal('${hp.id}')" class="btn-primary text-xs font-semibold py-2 px-3.5 flex-shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              ${addLabel}
+            </button>
+          </div>
+
+          <div class="p-4 sm:p-5">
+            ${
+              hpCenters.length === 0
+                ? `
+              <div class="p-6 text-center bg-slate-50/70 rounded-xl border border-dashed border-slate-300 text-xs text-slate-500 space-y-2">
+                <p class="font-semibold text-slate-700">No centers created under ${EximusUtils.escapeHTML(hp.name)} yet.</p>
+                <p class="text-slate-400">
+                  ${hp.id === "PROJECTS_SITES" ? "Create Physical or Virtual Centers using CR or BR Reference Numbers (e.g. CRN2500073P, CRN2500073V, BRN260001P)." : "Create Physical or Virtual Centers under Branch Name."}
+                </p>
+                <button onclick="EximusTransfers.openCreateCenterModal('${hp.id}')" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:border-blue-500 text-blue-600 font-semibold rounded-lg transition">
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                  Create First Center
+                </button>
+              </div>
+            `
+                : `
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${hpCenters
+                  .map((c) => {
+                    let skus = 0;
+                    let units = 0;
+                    items.forEach((item) => {
+                      const q = Number(item.warehouse_stock?.[c.id] || 0);
+                      if (q > 0) {
+                        skus++;
+                        units += q;
+                      }
+                    });
+
+                    return `
+                    <div class="rounded-xl border border-slate-200 p-4 bg-white hover:shadow-md transition flex flex-col justify-between">
+                      <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                          <div>
+                            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                              <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">${EximusUtils.escapeHTML(c.ref_number || c.code || c.id)}</span>
+                              ${EximusUtils.getCenterTypeBadge(c.center_type)}
+                            </div>
+                            <h5 class="text-sm font-bold text-slate-900">${EximusUtils.escapeHTML(c.name)}</h5>
+                          </div>
+                          ${c.is_default ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">Primary</span>` : ""}
+                        </div>
+
+                        <div class="text-xs text-slate-500 space-y-1 my-3">
+                          <p class="flex items-center gap-1.5 truncate"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i> ${EximusUtils.escapeHTML(c.location || "Not specified")}</p>
+                          <p class="flex items-center gap-1.5 truncate"><i data-lucide="user-check" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i> ${EximusUtils.escapeHTML(c.manager || "Unassigned")}</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 mb-3">
+                          <div class="bg-slate-50 rounded-lg p-2 text-center border border-slate-100">
+                            <span class="text-[10px] text-slate-400 uppercase block">SKUs</span>
+                            <span class="text-sm font-extrabold text-slate-900 font-mono">${skus}</span>
+                          </div>
+                          <div class="bg-slate-50 rounded-lg p-2 text-center border border-slate-100">
+                            <span class="text-[10px] text-slate-400 uppercase block">Units</span>
+                            <span class="text-sm font-extrabold text-blue-600 font-mono">${units.toLocaleString()}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+                        <button onclick="EximusLocations.filterMasterByCenter('${c.id}')" class="flex-1 py-1.5 px-2.5 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition">
+                          View Stock (${skus})
+                        </button>
+                        <button onclick="EximusTransfers.openEditWarehouseModal('${c.id}')" class="p-1.5 text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition" title="Edit Center">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="EximusTransfers.deleteCenter('${c.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded-lg transition" title="Delete Center">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                  })
+                  .join("")}
+              </div>
+            `
+            }
+          </div>
+        </div>
+      `;
+      })
+      .join("");
+
+    if (window.lucide) lucide.createIcons();
+  },
+
+  filterMasterByCenter(centerId) {
+    if (window.EximusApp) {
+      window.EximusApp.navigate("master-inventory");
+      const whSelect = document.getElementById("inventoryWarehouseFilter");
+      if (whSelect) {
+        whSelect.value = centerId;
+        EximusInventory.filters.warehouse = centerId;
+        EximusInventory.currentPage = 1;
+        EximusInventory.applyFilters();
+      }
+    }
   },
 
   async renderLocationCards() {
@@ -127,7 +302,7 @@ const EximusLocations = {
 
               <!-- Action buttons -->
               <div class="flex items-center gap-2">
-                <button onclick="EximusLocations.viewStoredItems('${loc.id}', '${EximusUtils.escapeHTML(loc.name)}')" class="flex-1 py-2 px-3 text-xs font-semibold text-center text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                <button onclick="EximusLocations.viewStoredItems('${loc.id}')" class="flex-1 py-2 px-3 text-xs font-semibold text-center text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors flex items-center justify-center gap-1.5">
                   <i data-lucide="boxes" class="w-3.5 h-3.5"></i>
                   View Stored Items (${locItems.length})
                 </button>
@@ -176,7 +351,9 @@ const EximusLocations = {
   },
 
   // View Stored Items inside Location
-  async viewStoredItems(locationId, locationName) {
+  async viewStoredItems(locationId, fallbackName) {
+    const locObj = this.locations.find((l) => l.id === locationId);
+    const locationName = locObj ? locObj.name : (fallbackName || locationId);
     const items = await EximusStorage.getAll("master_items");
     const locItems = items.filter((i) => {
       const l = (i.location || "").toLowerCase();
@@ -193,8 +370,8 @@ const EximusLocations = {
         <div class="space-y-4">
           <div class="flex items-center justify-between pb-2 border-b border-slate-200">
             <span class="text-xs text-slate-500">Total units stored: <strong class="text-slate-900">${locItems.reduce((acc, i) => acc + (Number(i.quantity) || 0), 0)} units</strong></span>
-            <button onclick="EximusLocations.filterMasterByLocation('${locationName}'); EximusUtils.closeModal('locationDetailModal');" class="text-xs text-blue-600 hover:underline font-medium">
-              Open in Master Table ->
+            <button onclick="EximusLocations.filterMasterByLocation('${EximusUtils.escapeHTML(locationId)}'); EximusUtils.closeModal('locationDetailModal');" class="text-xs text-blue-600 hover:underline font-medium">
+              Open in Master File &rarr;
             </button>
           </div>
           <div class="max-h-[60vh] overflow-y-auto border border-slate-200 rounded-xl">
@@ -235,7 +412,9 @@ const EximusLocations = {
     EximusUtils.openModal("locationDetailModal");
   },
 
-  filterMasterByLocation(locName) {
+  filterMasterByLocation(locationIdOrName) {
+    const locObj = this.locations.find((l) => l.id === locationIdOrName);
+    const locName = locObj ? locObj.name : locationIdOrName;
     if (window.EximusApp) {
       window.EximusApp.navigate("master-inventory");
       const locSelect = document.getElementById("inventoryLocationFilter");
