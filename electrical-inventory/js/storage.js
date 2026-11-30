@@ -1,8 +1,8 @@
-// EXIMUS Electrical Inventory Management System
+// EXIMIUS POWER AND ENERGY — EPE-INVENTORY [INVENTORY MANAGEMENT]
 // storage.js - IndexedDB & LocalStorage Enterprise Data Engine
 
 const DB_NAME = "EximusInventoryDB";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 class StorageEngine {
   constructor() {
@@ -116,54 +116,21 @@ class StorageEngine {
         this.db = event.target.result;
         this.isReady = true;
 
-                try {
-                  // Check if database needs initial seeding
-                  const itemCount = await this.count("master_items");
-                  if (itemCount === 0) {
-                    console.log("Database empty. Seeding initial Excel workbook data...");
-                    await this.seedInitialData();
-                  } else {
-                    console.log(`Database loaded with ${itemCount} master items.`);
-                    // Ensure warehouses are seeded even if DB was created previously in v1
-                    const whCount = await this.count("warehouses");
-                    if (whCount === 0 && window.EXIMUS_PRELOADED_DATA && window.EXIMUS_PRELOADED_DATA.warehouses) {
-                      console.log("Seeding default 5 warehouses into existing database in bulk...");
-                      try {
-                        const tx = this.db.transaction(["warehouses"], "readwrite");
-                        const whStore = tx.objectStore("warehouses");
-                        for (const wh of window.EXIMUS_PRELOADED_DATA.warehouses) {
-                          whStore.put(wh);
-                        }
-                      } catch (whErr) {
-                        console.warn("Warehouse seeding warning:", whErr);
-                      }
-                    }
+        try {
+          const itemCount = await this.count("master_items");
+          if (itemCount === 0) {
+            console.log("Database empty. Seeding EPE-INVENTORY baseline data...");
+            await this.seedInitialData();
+          } else {
+            console.log(`Database loaded with ${itemCount} master items.`);
+            await this.migrateToV2Schema();
+          }
+        } catch (initErr) {
+          console.warn("Storage init non-fatal warning:", initErr);
+        }
 
-                        // Ensure master items have warehouse_stock initialized in a fast single transaction
-                        const allItems = await this.getAll("master_items");
-                        if (allItems.length > 0 && !allItems[0].warehouse_stock) {
-                          console.log("Migrating master items with warehouse stock structure in bulk...");
-                          try {
-                            const tx = this.db.transaction(["master_items"], "readwrite");
-                            const store = tx.objectStore("master_items");
-                            for (const item of allItems) {
-                              if (!item.warehouse_id) item.warehouse_id = "WH-01";
-                              if (!item.warehouse_stock) {
-                                item.warehouse_stock = { "WH-01": Number(item.quantity) || 0 };
-                              }
-                              store.put(item);
-                            }
-                          } catch (migErr) {
-                            console.warn("Migration warning:", migErr);
-                          }
-                        }
-                      }
-                    } catch (initErr) {
-                      console.warn("Storage init non-fatal warning:", initErr);
-                    }
-
-                    resolve(this);
-                  };
+        resolve(this);
+      };
 
                   request.onerror = (event) => {
                     console.error("IndexedDB error:", event.target.error);
@@ -271,10 +238,111 @@ class StorageEngine {
         }
       });
 
+      await this.put("app_settings", {
+        key: "schema_version",
+        value: "2.0.0"
+      });
+
       console.log("Seeding complete successfully.");
     } catch (err) {
       console.error("Error during seedInitialData:", err);
     }
+  }
+
+  // Migrate legacy v1/v2 data to EPE-INVENTORY 2.0 (3 Major Parts, 19 Sub-Categories, 5 Stock Handling Points)
+  async migrateToV2Schema() {
+    const schemaSetting = await this.getById("app_settings", "schema_version");
+    if (schemaSetting && schemaSetting.value === "2.0.0") return;
+
+    console.log("Migrating existing database to EPE-INVENTORY v2.0 schema...");
+    const data = window.EXIMUS_PRELOADED_DATA;
+    if (!data) return;
+
+    // 1. Upgrade Categories (replace legacy 4 categories with 19 structured categories, preserving any custom ones)
+    const legacyCatNames = new Set(["HAND TOOLS", "MATERIALS", "POWER EQUIPMENT", "SWITCH GEARS"]);
+    const existingCats = await this.getAll("categories");
+    const customCats = existingCats.filter(
+      (c) => !legacyCatNames.has((c.name || "").toUpperCase()) && !(data.categories || []).some((nc) => nc.id === c.id)
+    );
+    await this.clear("categories");
+    for (const cat of data.categories || []) {
+      await this.put("categories", cat);
+    }
+    for (const c of customCats) {
+      if (!c.major_category && window.EPE_TAXONOMY) {
+        c.major_category = window.EPE_TAXONOMY.getMajorPartForCategory(c.name);
+      }
+      await this.put("categories", c);
+    }
+
+    // 2. Upgrade Warehouses -> Stock Handling Centers (replace legacy WH-01..WH-05, preserve custom)
+    const legacyWhIds = new Set(["WH-01", "WH-02", "WH-03", "WH-04", "WH-05"]);
+    const existingWhs = await this.getAll("warehouses");
+    const customWhs = existingWhs.filter((w) => !legacyWhIds.has(w.id));
+    await this.clear("warehouses");
+    for (const wh of data.warehouses || []) {
+      await this.put("warehouses", wh);
+    }
+    for (const w of customWhs) {
+      if (!w.handling_point) w.handling_point = "BRANCHES";
+      if (!w.center_type) w.center_type = "PHYSICAL";
+      await this.put("warehouses", w);
+    }
+
+    // 3. Migrate Master Items (classify into 19 sub-categories & remap WH-01..WH-05 -> new centers)
+    const whRemap = {
+      "WH-01": "CTR-HO-UP",
+      "WH-02": "CTR-WH-MTK",
+      "WH-03": "CTR-WH-KTH",
+      "WH-04": "CTR-KSR-KLN",
+      "WH-05": "CTR-HO-UP"
+    };
+    const allItems = await this.getAll("master_items");
+    for (const item of allItems) {
+      if (window.EPE_TAXONOMY) {
+        const classified = window.EPE_TAXONOMY.classifyItemCategory(item);
+        item.category = classified.category;
+        item.major_category = classified.major_category;
+      }
+      if (!item.handling_point) item.handling_point = "HEAD_OFFICE";
+      if (!item.center_id || legacyWhIds.has(item.center_id)) {
+        item.center_id = whRemap[item.center_id] || "CTR-HO-UP";
+      }
+      if (!item.center_name) item.center_name = "Union Place";
+      item.warehouse_id = item.center_id;
+
+      const newStock = {};
+      if (item.warehouse_stock) {
+        for (const [k, v] of Object.entries(item.warehouse_stock)) {
+          const targetId = whRemap[k] || k;
+          newStock[targetId] = (newStock[targetId] || 0) + (Number(v) || 0);
+        }
+      } else {
+        newStock[item.center_id] = Number(item.quantity) || 0;
+      }
+      item.warehouse_stock = newStock;
+      await this.put("master_items", item);
+    }
+
+    // 4. Tag Storage Locations with Head Office -> Union Place
+    const allLocs = await this.getAll("locations");
+    for (const loc of allLocs) {
+      if (!loc.handling_point) loc.handling_point = "HEAD_OFFICE";
+      if (!loc.center_id) loc.center_id = "CTR-HO-UP";
+      if (!loc.center_name) loc.center_name = "Union Place";
+      await this.put("locations", loc);
+    }
+
+    // 5. Update system_info & mark schema_version = 2.0.0
+    await this.put("app_settings", {
+      key: "system_info",
+      value: data.system_info
+    });
+    await this.put("app_settings", {
+      key: "schema_version",
+      value: "2.0.0"
+    });
+    console.log("Migration to EPE-INVENTORY v2.0 complete.");
   }
 
   // Fallback to LocalStorage if IndexedDB unavailable
@@ -486,7 +554,7 @@ class StorageEngine {
     );
   }
 
-  // Warehouse Management Methods
+  // Stock Handling Centers (Warehouses / Head Office / Kelaniya / Branches / Projects)
   async getWarehouses() {
     const list = await this.getAll("warehouses");
     return list.sort((a, b) => (a.code || a.id).localeCompare(b.code || b.id));
@@ -497,10 +565,16 @@ class StorageEngine {
   }
 
   async saveWarehouse(wh) {
-    if (!wh.id) wh.id = "WH-" + Date.now();
+    if (!wh.id) wh.id = "CTR-" + Date.now();
     await this.put("warehouses", wh);
     this.dispatchStorageChange("warehouses", "save", wh);
     return wh;
+  }
+
+  async deleteWarehouse(id) {
+    await this.delete("warehouses", id);
+    this.dispatchStorageChange("warehouses", "delete", { id });
+    return true;
   }
 
   async getWarehouseTransfers() {
@@ -539,7 +613,7 @@ class StorageEngine {
     // Ensure warehouse_stock structure exists
     if (!item.warehouse_stock) {
       item.warehouse_stock = {};
-      item.warehouse_stock[item.warehouse_id || "WH-01"] = Number(item.quantity) || 0;
+      item.warehouse_stock[item.center_id || item.warehouse_id || "CTR-HO-UP"] = Number(item.quantity) || 0;
     }
 
     const availableSrcStock = Number(item.warehouse_stock[from_warehouse_id] || 0);
@@ -620,9 +694,9 @@ class StorageEngine {
     const backup = {
       system_info: {
         export_date: new Date().toISOString(),
-        system: "EXIMUS Electrical Inventory Management System",
-        company: "EXIMUS",
-        version: "1.1.0"
+        system: "EXIMIUS POWER AND ENERGY — EPE-INVENTORY [INVENTORY MANAGEMENT]",
+        company: "EXIMIUS POWER AND ENERGY",
+        version: "2.0.0"
       },
       warehouses: await this.getAll("warehouses"),
       warehouse_transfers: await this.getAll("warehouse_transfers"),
@@ -729,6 +803,9 @@ class StorageEngine {
       reference_id: "JSON_RESTORE",
       notes: `Restored ${jsonData.master_items.length} master items using mode: ${mode}.`
     });
+
+    // Auto-upgrade legacy backup snapshots to v2.0 schema if needed
+    await this.migrateToV2Schema();
 
     this.dispatchStorageChange("all", "restore", null);
     return true;
