@@ -12,7 +12,9 @@ const EximusInventory = {
   // Filter state
   filters: {
     search: "",
+    majorPart: "",
     category: "",
+    handlingPoint: "",
     location: "",
     warehouse: "",
     condition: "",
@@ -20,16 +22,21 @@ const EximusInventory = {
     stockLevel: ""
   },
 
+  centersCache: [],
+  categoriesCache: [],
+
   async init() {
     this.bindEvents();
     await this.loadLocationsDropdown();
+    await this.populateCategoryFilterOptions();
     await this.loadData();
 
     // Listen for storage changes
     window.addEventListener("eximus:storage_changed", (e) => {
       const s = e.detail?.storeName;
-      if (s === "master_items" || s === "warehouses" || s === "warehouse_transfers" || s === "all") {
+      if (s === "master_items" || s === "warehouses" || s === "warehouse_transfers" || s === "categories" || s === "locations" || s === "all") {
         this.loadLocationsDropdown();
+        this.populateCategoryFilterOptions();
         this.loadData();
       }
     });
@@ -49,11 +56,33 @@ const EximusInventory = {
       );
     }
 
+    // Major Part filter
+    const majorSelect = document.getElementById("inventoryMajorPartFilter");
+    if (majorSelect) {
+      majorSelect.addEventListener("change", (e) => {
+        this.filters.majorPart = e.target.value;
+        this.filters.category = "";
+        this.populateCategoryFilterOptions();
+        this.currentPage = 1;
+        this.applyFilters();
+      });
+    }
+
     // Category filter
     const catSelect = document.getElementById("inventoryCategoryFilter");
     if (catSelect) {
       catSelect.addEventListener("change", (e) => {
         this.filters.category = e.target.value;
+        this.currentPage = 1;
+        this.applyFilters();
+      });
+    }
+
+    // Handling Point filter
+    const hpSelect = document.getElementById("inventoryHandlingPointFilter");
+    if (hpSelect) {
+      hpSelect.addEventListener("change", (e) => {
+        this.filters.handlingPoint = e.target.value;
         this.currentPage = 1;
         this.applyFilters();
       });
@@ -69,7 +98,7 @@ const EximusInventory = {
       });
     }
 
-    // Warehouse filter
+    // Warehouse / Center filter
     const whSelect = document.getElementById("inventoryWarehouseFilter");
     if (whSelect) {
       whSelect.addEventListener("change", (e) => {
@@ -77,6 +106,17 @@ const EximusInventory = {
         this.currentPage = 1;
         this.applyFilters();
       });
+    }
+
+    // Modal cascading selects
+    const formMajor = document.getElementById("itemFormMajorCategory");
+    if (formMajor) {
+      formMajor.addEventListener("change", () => this.populateItemModalCategories(formMajor.value));
+    }
+
+    const formHp = document.getElementById("itemFormHandlingPoint");
+    if (formHp) {
+      formHp.addEventListener("change", () => this.populateItemModalCenters(formHp.value));
     }
 
     // Condition filter
@@ -128,26 +168,105 @@ const EximusInventory = {
     }
   },
 
+  async populateCategoryFilterOptions() {
+    this.categoriesCache = await EximusStorage.getAll("categories");
+    const majorParts = window.EPE_CONFIG?.MAJOR_PARTS || [];
+    const catSelect = document.getElementById("inventoryCategoryFilter");
+    const reportCatSelect = document.getElementById("reportCategoryFilter");
+
+    const buildGroupedOptions = (selectedMajor = "") => {
+      const parts = selectedMajor ? majorParts.filter((p) => p.id === selectedMajor) : majorParts;
+      return parts
+        .map((part) => {
+          const partCats = this.categoriesCache.filter(
+            (c) => (c.major_category || window.EPE_TAXONOMY?.getMajorPartForCategory(c.name)) === part.id
+          );
+          if (!partCats.length) return "";
+          return `<optgroup label="${EximusUtils.escapeHTML(part.name)}">${partCats
+            .map((c) => `<option value="${EximusUtils.escapeHTML(c.name)}">${EximusUtils.escapeHTML(c.name)}</option>`)
+            .join("")}</optgroup>`;
+        })
+        .join("");
+    };
+
+    if (catSelect) {
+      const prev = this.filters.category;
+      catSelect.innerHTML = `<option value="">All 19 Sub-Categories</option>` + buildGroupedOptions(this.filters.majorPart);
+      if (prev) catSelect.value = prev;
+    }
+
+    if (reportCatSelect) {
+      const prevRep = reportCatSelect.value;
+      reportCatSelect.innerHTML = `<option value="">All 19 Sub-Categories</option>` + buildGroupedOptions("");
+      if (prevRep) reportCatSelect.value = prevRep;
+    }
+  },
+
+  populateItemModalCategories(majorId, selectedCat = "") {
+    const formCat = document.getElementById("itemFormCategory");
+    if (!formCat) return;
+    const cats = (this.categoriesCache.length ? this.categoriesCache : window.EXIMUS_PRELOADED_DATA?.categories || []).filter(
+      (c) => !majorId || (c.major_category || window.EPE_TAXONOMY?.getMajorPartForCategory(c.name)) === majorId
+    );
+    formCat.innerHTML = cats
+      .map((c) => `<option value="${EximusUtils.escapeHTML(c.name)}">${EximusUtils.escapeHTML(c.name)}</option>`)
+      .join("");
+    if (selectedCat && cats.some((c) => c.name.toLowerCase() === selectedCat.toLowerCase())) {
+      const exact = cats.find((c) => c.name.toLowerCase() === selectedCat.toLowerCase());
+      formCat.value = exact.name;
+    }
+  },
+
+  populateItemModalCenters(handlingPointId, selectedCenterId = "") {
+    const formCenter = document.getElementById("itemFormCenterId");
+    if (!formCenter) return;
+    const matching = this.centersCache.filter((c) => !handlingPointId || (c.handling_point || "HEAD_OFFICE") === handlingPointId);
+    if (!matching.length) {
+      formCenter.innerHTML = `<option value="">No centers created in this point yet (create in Locations)</option>`;
+    } else {
+      formCenter.innerHTML = matching
+        .map(
+          (c) =>
+            `<option value="${c.id}">${EximusUtils.escapeHTML(c.name)} (${c.center_type === "VIRTUAL" ? "Virtual" : "Physical"} • ${EximusUtils.escapeHTML(c.ref_number || c.code || c.id)})</option>`
+        )
+        .join("");
+      if (selectedCenterId && matching.some((c) => c.id === selectedCenterId)) {
+        formCenter.value = selectedCenterId;
+      }
+    }
+  },
+
   async loadLocationsDropdown() {
     const locations = await EximusStorage.getAll("locations");
     const warehouses = await EximusStorage.getWarehouses();
+    this.centersCache = warehouses;
+
     const locSelect = document.getElementById("inventoryLocationFilter");
     const formLocSelect = document.getElementById("itemFormLocation");
     const reportLocSelect = document.getElementById("reportLocationFilter");
     const whSelect = document.getElementById("inventoryWarehouseFilter");
 
     if (locSelect) {
-      locSelect.innerHTML = `<option value="">All Locations (${locations.length})</option>` +
+      locSelect.innerHTML = `<option value="">All Storage Bins (${locations.length})</option>` +
         locations.map((loc) => `<option value="${EximusUtils.escapeHTML(loc.name)}">${EximusUtils.escapeHTML(loc.name)}</option>`).join("");
     }
 
     if (whSelect) {
-      whSelect.innerHTML = `<option value="">All 5 Warehouses</option>` +
-        warehouses.map((w) => `<option value="${w.id}">${w.name} (${w.code})</option>`).join("");
+      const points = window.EPE_CONFIG?.HANDLING_POINTS || [];
+      const grouped = points
+        .map((hp) => {
+          const list = warehouses.filter((w) => (w.handling_point || "HEAD_OFFICE") === hp.id);
+          if (!list.length) return "";
+          return `<optgroup label="${EximusUtils.escapeHTML(hp.name)}">${list
+            .map((w) => `<option value="${w.id}">${EximusUtils.escapeHTML(w.name)} (${EximusUtils.escapeHTML(w.ref_number || w.code || w.id)})</option>`)
+            .join("")}</optgroup>`;
+        })
+        .join("");
+      whSelect.innerHTML = `<option value="">All Centers (${warehouses.length})</option>` + grouped;
     }
 
     if (formLocSelect) {
-      formLocSelect.innerHTML = `<option value="">Select Location...</option>` +
+      formLocSelect.innerHTML = `<option value="General Store">General Store / Unassigned Bin</option>` +
         locations.map((loc) => `<option value="${EximusUtils.escapeHTML(loc.name)}">${EximusUtils.escapeHTML(loc.name)}</option>`).join("");
     }
 
@@ -163,69 +282,60 @@ const EximusInventory = {
   },
 
   resetFilters() {
-    this.filters = { search: "", category: "", location: "", warehouse: "", condition: "", status: "", stockLevel: "" };
+    this.filters = { search: "", majorPart: "", category: "", handlingPoint: "", location: "", warehouse: "", condition: "", status: "", stockLevel: "" };
 
-    const searchInput = document.getElementById("inventorySearchInput");
-    if (searchInput) searchInput.value = "";
+    ["inventorySearchInput", "inventoryMajorPartFilter", "inventoryCategoryFilter", "inventoryHandlingPointFilter", "inventoryLocationFilter", "inventoryWarehouseFilter", "inventoryConditionFilter", "inventoryStatusFilter", "inventoryStockLevelFilter"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
 
-    const catSelect = document.getElementById("inventoryCategoryFilter");
-    if (catSelect) catSelect.value = "";
-
-    const locSelect = document.getElementById("inventoryLocationFilter");
-    if (locSelect) locSelect.value = "";
-
-    const whSelect = document.getElementById("inventoryWarehouseFilter");
-    if (whSelect) whSelect.value = "";
-
-    const condSelect = document.getElementById("inventoryConditionFilter");
-    if (condSelect) condSelect.value = "";
-
-    const statusSelect = document.getElementById("inventoryStatusFilter");
-    if (statusSelect) statusSelect.value = "";
-
-    const stockSelect = document.getElementById("inventoryStockLevelFilter");
-    if (stockSelect) stockSelect.value = "";
-
+    this.populateCategoryFilterOptions();
     this.currentPage = 1;
     this.applyFilters();
   },
 
   applyFilters() {
-    const { search, category, location, warehouse, condition, status, stockLevel } = this.filters;
+    const { search, majorPart, category, handlingPoint, location, warehouse, condition, status, stockLevel } = this.filters;
 
     this.filteredItems = this.items.filter((item) => {
       // Search text match
       if (search) {
         const query = search.toLowerCase();
-        const matchName = (item.item_name || "").toLowerCase().includes(query);
-        const matchCode = (item.item_code || "").toLowerCase().includes(query);
-        const matchDesc = (item.description || "").toLowerCase().includes(query);
-        const matchBrand = (item.brand_name || "").toLowerCase().includes(query);
-        const matchModel = (item.model || "").toLowerCase().includes(query);
-        const matchSpecs = (item.item_specs || "").toLowerCase().includes(query);
-        const matchLoc = (item.location || "").toLowerCase().includes(query);
-        if (!matchName && !matchCode && !matchDesc && !matchBrand && !matchModel && !matchSpecs && !matchLoc) {
-          return false;
-        }
+        const str = `${item.item_name || ""} ${item.item_code || ""} ${item.description || ""} ${item.brand_name || ""} ${item.model || ""} ${item.item_specs || ""} ${item.location || ""} ${item.center_name || ""} ${item.category || ""}`.toLowerCase();
+        if (!str.includes(query)) return false;
+      }
+
+      // Major Part filter
+      if (majorPart) {
+        const itemMajor = item.major_category || (window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getMajorPartForCategory(item.category) : "OFFICE_ENGINEERING");
+        if (itemMajor !== majorPart) return false;
       }
 
       // Category filter
-      if (category && (item.category || "").toUpperCase() !== category.toUpperCase()) {
+      if (category && (item.category || "").toLowerCase() !== category.toLowerCase()) {
         return false;
+      }
+
+      // Handling Point filter
+      if (handlingPoint) {
+        const itemHp = item.handling_point || "HEAD_OFFICE";
+        const hasStockInHp = this.centersCache
+          .filter((c) => (c.handling_point || "HEAD_OFFICE") === handlingPoint)
+          .some((c) => Number(item.warehouse_stock?.[c.id] || 0) > 0);
+        if (itemHp !== handlingPoint && !hasStockInHp) return false;
       }
 
       // Location filter
       if (location && (item.location || "").toLowerCase() !== location.toLowerCase()) {
-        // also partial match if location string contains the filter
         if (!(item.location || "").toLowerCase().includes(location.toLowerCase())) {
           return false;
         }
       }
 
-      // Warehouse filter
+      // Center / Warehouse filter
       if (warehouse) {
         const whStock = Number(item.warehouse_stock?.[warehouse] || 0);
-        if (whStock <= 0) return false;
+        if (whStock <= 0 && item.center_id !== warehouse) return false;
       }
 
       // Condition filter
@@ -352,7 +462,12 @@ const EximusInventory = {
             </div>
             ${item.remarks ? `<p class="text-[11px] text-slate-400 truncate max-w-xs mt-0.5">${EximusUtils.escapeHTML(item.remarks)}</p>` : ""}
           </td>
-          <td class="py-3 px-3">${EximusUtils.getCategoryBadge(item.category)}</td>
+          <td class="py-3 px-3">
+            <div class="space-y-1">
+              <div>${EximusUtils.getCategoryBadge(item.category)}</div>
+              <div>${EximusUtils.getMajorPartBadge(item.major_category || window.EPE_TAXONOMY?.getMajorPartForCategory(item.category))}</div>
+            </div>
+          </td>
           <td class="py-3 px-3 text-xs text-slate-600 max-w-[180px] truncate" title="${EximusUtils.escapeHTML(item.description || "-")}">
             ${EximusUtils.escapeHTML(item.description || "-")}
           </td>
@@ -366,7 +481,8 @@ const EximusInventory = {
             ${EximusUtils.escapeHTML(item.item_specs || "-")}
           </td>
           <td class="py-3 px-3 text-xs text-slate-700">
-            <span class="inline-flex items-center gap-1 max-w-[160px] truncate" title="${EximusUtils.escapeHTML(item.location || "-")}">
+            <div class="font-semibold text-slate-800 text-[11px] truncate max-w-[175px]">${EximusUtils.escapeHTML(item.center_name || "Union Place")}</div>
+            <span class="inline-flex items-center gap-1 max-w-[175px] truncate text-[11px] text-slate-500" title="${EximusUtils.escapeHTML(item.location || "-")}">
               <i data-lucide="map-pin" class="w-3 h-3 text-slate-400 flex-shrink-0"></i>
               ${EximusUtils.escapeHTML(item.location || "-")}
             </span>
@@ -496,25 +612,25 @@ const EximusInventory = {
           </div>
         </div>
 
-        <!-- Multi-Warehouse Stock Breakdown -->
+        <!-- Multi-Center Stock Breakdown -->
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
           <div class="flex items-center justify-between mb-3 border-b border-slate-200 pb-2">
             <p class="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <i data-lucide="building-2" class="w-3.5 h-3.5 text-blue-600"></i> Stock Distribution Across 5 Warehouses
+              <i data-lucide="building-2" class="w-3.5 h-3.5 text-blue-600"></i> Stock Distribution Across Handling Centers
             </p>
             <button onclick="EximusUtils.closeModal('itemDetailsModal'); EximusApp.navigate('transfers'); setTimeout(() => EximusTransfers.openNewTransferModal(), 200);" class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-white border border-blue-200 px-2.5 py-1 rounded-lg shadow-sm transition">
               Transfer Item &rarr;
             </button>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             ${warehouses.map(w => {
               const qty = Number(item.warehouse_stock?.[w.id] || 0);
               const hasStock = qty > 0;
               return `
                 <div class="p-2.5 rounded-lg border text-center transition ${hasStock ? 'bg-blue-50/70 border-blue-200 text-blue-900' : 'bg-white border-slate-200 text-slate-400 opacity-70'}">
-                  <div class="text-[10px] font-mono font-bold uppercase truncate" title="${w.name}">${w.code}</div>
+                  <div class="text-[10px] font-mono font-bold uppercase truncate" title="${EximusUtils.escapeHTML(w.name)}">${EximusUtils.escapeHTML(w.ref_number || w.code)}</div>
                   <div class="text-base font-black font-mono my-0.5 ${hasStock ? 'text-blue-700' : 'text-slate-400'}">${qty}</div>
-                  <div class="text-[10px] truncate text-slate-500" title="${w.name}">${w.name}</div>
+                  <div class="text-[10px] truncate text-slate-600 font-medium" title="${EximusUtils.escapeHTML(w.name)}">${EximusUtils.escapeHTML(w.name)}</div>
                 </div>
               `;
             }).join("")}
@@ -618,7 +734,7 @@ const EximusInventory = {
   },
 
   // Open Add Item Modal
-  openAddItemModal() {
+  openAddItemModal(prefill = {}) {
     const form = document.getElementById("itemForm");
     if (form) form.reset();
 
@@ -628,8 +744,18 @@ const EximusInventory = {
     const idInput = document.getElementById("itemFormId");
     if (idInput) idInput.value = "";
 
+    const majorId = prefill.major_category || (prefill.category && window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getMajorPartForCategory(prefill.category) : "OFFICE_ENGINEERING");
+    const majorEl = document.getElementById("itemFormMajorCategory");
+    if (majorEl) majorEl.value = majorId;
+    this.populateItemModalCategories(majorId, prefill.category || "");
+
+    const hpId = prefill.handling_point || "HEAD_OFFICE";
+    const hpEl = document.getElementById("itemFormHandlingPoint");
+    if (hpEl) hpEl.value = hpId;
+    this.populateItemModalCenters(hpId, prefill.center_id || "CTR-HO-UP");
+
     const codeInput = document.getElementById("itemFormCode");
-    if (codeInput) codeInput.value = "ELE-" + Math.floor(100 + Math.random() * 900);
+    if (codeInput) codeInput.value = "EPE-" + Math.floor(100 + Math.random() * 900);
 
     const minThEl = document.getElementById("itemFormMinThreshold");
     if (minThEl) minThEl.value = 3;
@@ -645,15 +771,27 @@ const EximusInventory = {
     const titleEl = document.getElementById("itemModalTitle");
     if (titleEl) titleEl.textContent = "Edit Inventory Item";
 
+    const majorId = item.major_category || (window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getMajorPartForCategory(item.category) : "OFFICE_ENGINEERING");
+    const hpId = item.handling_point || "HEAD_OFFICE";
+    const centerId = item.center_id || item.warehouse_id || "CTR-HO-UP";
+
     document.getElementById("itemFormId").value = item.id;
     document.getElementById("itemFormName").value = item.item_name || "";
-    document.getElementById("itemFormCategory").value = item.category || "MATERIALS";
+
+    const majorEl = document.getElementById("itemFormMajorCategory");
+    if (majorEl) majorEl.value = majorId;
+    this.populateItemModalCategories(majorId, item.category || "Engineering Materials");
+
+    const hpEl = document.getElementById("itemFormHandlingPoint");
+    if (hpEl) hpEl.value = hpId;
+    this.populateItemModalCenters(hpId, centerId);
+
     document.getElementById("itemFormCode").value = item.item_code || "";
     document.getElementById("itemFormDescription").value = item.description || "";
     document.getElementById("itemFormBrand").value = item.brand_name || "";
     document.getElementById("itemFormModel").value = item.model || "";
     document.getElementById("itemFormSpecs").value = item.item_specs || "";
-    document.getElementById("itemFormLocation").value = item.location || "";
+    document.getElementById("itemFormLocation").value = item.location || "General Store";
     document.getElementById("itemFormUnit").value = item.unit || "Pcs";
     document.getElementById("itemFormQuantity").value = item.quantity || 0;
     document.getElementById("itemFormCondition").value = item.condition || "NEW";
@@ -670,7 +808,10 @@ const EximusInventory = {
 
     const id = document.getElementById("itemFormId").value;
     const name = document.getElementById("itemFormName").value.trim();
+    const majorCategory = document.getElementById("itemFormMajorCategory")?.value || "OFFICE_ENGINEERING";
     const category = document.getElementById("itemFormCategory").value;
+    const handlingPoint = document.getElementById("itemFormHandlingPoint")?.value || "HEAD_OFFICE";
+    const centerId = document.getElementById("itemFormCenterId")?.value || "CTR-HO-UP";
     const itemCode = document.getElementById("itemFormCode").value.trim();
     const description = document.getElementById("itemFormDescription").value.trim();
     const brand = document.getElementById("itemFormBrand").value.trim();
@@ -689,31 +830,59 @@ const EximusInventory = {
       return;
     }
 
+    if (!centerId) {
+      EximusUtils.showToast("Center Required", "Please select or create a Physical/Virtual Center for this Stock Handling Point first.", "warning");
+      return;
+    }
+
     if (quantity < 0) {
       EximusUtils.showToast("Validation Error", "Quantity cannot be negative.", "warning");
       return;
     }
 
     const isEdit = Boolean(id);
-    const finalId = isEdit ? id : EximusUtils.generateId(category === "HAND TOOLS" ? "HT" : category === "POWER EQUIPMENT" ? "PE" : category === "SWITCH GEARS" ? "SG" : "MAT");
+    const existing = isEdit ? await EximusStorage.getById("master_items", id) : null;
+    const catMeta = this.categoriesCache.find((c) => c.name === category);
+    const prefix = catMeta?.code || "EPE";
+    const finalId = isEdit ? id : EximusUtils.generateId(prefix);
+
+    const centerMeta = this.centersCache.find((c) => c.id === centerId);
+    const centerName = centerMeta ? centerMeta.name : centerId;
+
+    let warehouseStock = existing?.warehouse_stock ? { ...existing.warehouse_stock } : {};
+    if (!isEdit) {
+      warehouseStock = { [centerId]: quantity };
+    } else {
+      const oldTotal = Number(existing?.quantity || 0);
+      const diff = quantity - oldTotal;
+      if (diff !== 0 || warehouseStock[centerId] === undefined) {
+        warehouseStock[centerId] = Math.max(0, Number(warehouseStock[centerId] || 0) + diff);
+      }
+    }
 
     const itemObj = {
       id: finalId,
+      major_category: majorCategory,
       category,
+      handling_point: handlingPoint,
+      center_id: centerId,
+      center_name: centerName,
+      warehouse_id: centerId,
+      warehouse_stock: warehouseStock,
       item_code: itemCode || finalId,
       item_name: name,
       description: description || "-",
       brand_name: brand,
       model: model,
       item_specs: specs || "-",
-      location: location || "Office Electrical Storage",
+      location: location || "General Store",
       unit,
       quantity,
       condition,
       status: quantity === 0 ? "OUT_OF_STOCK" : status,
       min_threshold: minThreshold,
       remarks,
-      date_added: isEdit ? (await EximusStorage.getById("master_items", id))?.date_added || "2026-07-01" : new Date().toISOString().slice(0, 10)
+      date_added: existing?.date_added || new Date().toISOString().slice(0, 10)
     };
 
     await EximusStorage.put("master_items", itemObj);
@@ -725,15 +894,17 @@ const EximusInventory = {
       item_id: finalId,
       item_name: name,
       type: isEdit ? "UPDATE" : "ADD_ITEM",
-      quantity_change: 0,
+      quantity_change: isEdit ? 0 : quantity,
       balance_after: quantity,
       performed_by: "Administrator",
       reference_id: finalId,
-      notes: isEdit ? "Updated item specifications and inventory record." : "Created new item entry in master inventory."
+      notes: isEdit
+        ? `Updated item specifications (${category} • ${centerName}).`
+        : `Created new item entry in ${category} at ${centerName}.`
     });
 
     EximusUtils.closeModal("itemModal");
-    EximusUtils.showToast("Success", isEdit ? "Item updated successfully." : "New item added to inventory.", "success");
+    EximusUtils.showToast("Success", isEdit ? "Item updated successfully." : "New item added to Master File.", "success");
     await this.loadData();
   },
 
@@ -778,6 +949,9 @@ const EximusInventory = {
     }
 
     item.quantity = newQty;
+    const primaryCenter = item.center_id || item.warehouse_id || "CTR-HO-UP";
+    if (!item.warehouse_stock) item.warehouse_stock = { [primaryCenter]: currentQty };
+    item.warehouse_stock[primaryCenter] = Math.max(0, Number(item.warehouse_stock[primaryCenter] || 0) + delta);
     if (newQty === 0) {
       item.status = "OUT_OF_STOCK";
     } else if (item.status === "OUT_OF_STOCK") {
@@ -846,12 +1020,15 @@ const EximusInventory = {
       { key: "id", label: "System ID" },
       { key: "item_code", label: "Item Code" },
       { key: "item_name", label: "Item Name" },
-      { key: "category", label: "Category" },
+      { key: "major_category", label: "Major Part" },
+      { key: "category", label: "Sub-Category" },
+      { key: "handling_point", label: "Handling Point" },
+      { key: "center_name", label: "Center" },
       { key: "description", label: "Description" },
       { key: "brand_name", label: "Brand Name" },
       { key: "model", label: "Model" },
       { key: "item_specs", label: "Technical Specs" },
-      { key: "location", label: "Location" },
+      { key: "location", label: "Storage Bin" },
       { key: "unit", label: "Unit" },
       { key: "quantity", label: "Quantity" },
       { key: "condition", label: "Condition" },
