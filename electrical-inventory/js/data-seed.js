@@ -107,6 +107,104 @@ window.EPE_CONFIG = {
       color: "#8b5cf6",
       badgeClass: "bg-purple-50 text-purple-700 border-purple-200"
     }
+  ],
+  PROCUREMENT_DOCS: [
+    {
+      type: "MRF",
+      sectionId: "proc-mrf",
+      title: "Material Request Form (MRF)",
+      shortTitle: "Material Request (MRF)",
+      prefix: "EPEMRF",
+      formatHint: "EPEMRF(yy)(mm)(dd)-Sq",
+      docNoLabel: "MRF No",
+      partyLabel: "Requested By / Dept",
+      partyPlaceholder: "e.g. Engineering Team / Site Alpha",
+      centerLabel: "Target Center / Handling Point",
+      icon: "clipboard-list",
+      color: "#2563eb",
+      stockEffect: "NONE",
+      stockEffectLabel: "Request Only (No immediate stock change)"
+    },
+    {
+      type: "DN",
+      sectionId: "proc-dn",
+      title: "Delivery Note (DN)",
+      shortTitle: "Delivery Note (DN)",
+      prefix: "EPEDN",
+      formatHint: "EPEDN(yy)(mm)(dd)-Sq",
+      docNoLabel: "Delivery Note No",
+      partyLabel: "Delivered To / Customer",
+      partyPlaceholder: "e.g. Client / Site Receiver",
+      centerLabel: "Dispatching Center",
+      icon: "truck",
+      color: "#0284c7",
+      stockEffect: "NONE",
+      stockEffectLabel: "Delivery Documentation"
+    },
+    {
+      type: "GDN",
+      sectionId: "proc-gdn",
+      title: "Goods Dispatch Note (GDN)",
+      shortTitle: "Goods Dispatch (GDN)",
+      prefix: "EPEGDN",
+      formatHint: "EPEGDN(yy)(mm)(dd)-Sq",
+      docNoLabel: "Dispatch Note No",
+      partyLabel: "Dispatched To / Project",
+      partyPlaceholder: "e.g. CRN2500073P / Site Supervisor",
+      centerLabel: "Source Center",
+      icon: "send",
+      color: "#d97706",
+      stockEffect: "DEDUCT",
+      stockEffectLabel: "Deduct dispatched qty from Source Center stock"
+    },
+    {
+      type: "GRN",
+      sectionId: "proc-grn",
+      title: "Goods Receive Note (GRN)",
+      shortTitle: "Goods Receive (GRN)",
+      prefix: "EPEGRN",
+      formatHint: "EPEGRN(yy)(mm)(dd)-Sq",
+      docNoLabel: "GRN No",
+      partyLabel: "Supplier / Received From",
+      partyPlaceholder: "e.g. Logicentrix / Vendor Name",
+      centerLabel: "Receiving Center",
+      icon: "package-plus",
+      color: "#16a34a",
+      stockEffect: "ADD",
+      stockEffectLabel: "Add received qty to Receiving Center stock"
+    },
+    {
+      type: "GRT",
+      sectionId: "proc-grt",
+      title: "Goods Return Note (GRT)",
+      shortTitle: "Goods Return (GRT)",
+      prefix: "EPEGRT",
+      formatHint: "EPEGRT(yy)(mm)(dd)-Sq",
+      docNoLabel: "Return Note No",
+      partyLabel: "Returned By / Source Site",
+      partyPlaceholder: "e.g. Field Team / CRN2500073P",
+      centerLabel: "Returning To Center",
+      icon: "rotate-ccw",
+      color: "#dc2626",
+      stockEffect: "ADD",
+      stockEffectLabel: "Return qty back into Receiving Center stock"
+    },
+    {
+      type: "BOM",
+      sectionId: "proc-bom",
+      title: "Bill of Materials (BOM)",
+      shortTitle: "Bill of Materials (BOM)",
+      prefix: "CRN",
+      formatHint: "CRN(yy)(xxxxx)-BOM",
+      docNoLabel: "BOM Ref No",
+      partyLabel: "Customer / Project Name",
+      partyPlaceholder: "e.g. ABC Solar Rooftop Project",
+      centerLabel: "Assigned Center / Site",
+      icon: "layers",
+      color: "#7c3aed",
+      stockEffect: "NONE",
+      stockEffectLabel: "Project Material Specification (CRN)"
+    }
   ]
 };
 
@@ -194,7 +292,7 @@ window.EXIMUS_PRELOADED_DATA = {
   warehouse_transfers: [
     {
       id: "TRF-001",
-      transfer_no: "TRF-2026-001",
+      transfer_no: "EPEGTN260715-01",
       date: "2026-07-15",
       from_warehouse_id: "CTR-HO-UP",
       from_warehouse_name: "Union Place (Head Office)",
@@ -212,6 +310,7 @@ window.EXIMUS_PRELOADED_DATA = {
       notes: "Stock transfer of safety vests from Union Place Head Office to Kelaniya Store Room"
     }
   ],
+  procurement_docs: [],
   // 19 Sub-Categories organized under the 3 Major Inventory Parts
   categories: [
     // Part 1: Office & Engineering Stuff (10 Sub-Categories)
