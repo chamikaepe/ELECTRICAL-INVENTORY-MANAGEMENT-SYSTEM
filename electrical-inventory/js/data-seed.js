@@ -1,81 +1,194 @@
-// EXIMUS Electrical Inventory Management System
+// EXIMIUS POWER AND ENERGY — EPE-INVENTORY [INVENTORY MANAGEMENT]
 // Complete Preloaded Seed Data extracted from: OFFICE ELECTRICAL INVENTORY (2026.07.01).xlsx
-// All 6 worksheets accurately transcribed with zero data loss.
+// Structured into 3 Major Inventory Parts (19 Sub-Categories) and 5 Stock Handling Points.
+
+window.EPE_CONFIG = {
+  SYSTEM_NAME: "EPE-INVENTORY [INVENTORY MANAGEMENT]",
+  COMPANY_NAME: "EXIMIUS POWER AND ENERGY",
+  ERP_MODULE: "PROCUREMENT MANAGEMENT",
+  MAJOR_PARTS: [
+    {
+      id: "OFFICE_ENGINEERING",
+      part_no: 1,
+      name: "Office & Engineering",
+      fullName: "1. Inventory for Office Stuff & Engineering Related Stuff",
+      shortLabel: "Office & Engineering",
+      description: "Office furnishings, fixtures, interior accents, IT & hardware, hand/power tools, measuring equipment, switchgears, engineering materials, and PPE & uniforms.",
+      color: "#2563eb",
+      badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+      icon: "cpu"
+    },
+    {
+      id: "HR_ADMIN",
+      part_no: 2,
+      name: "HR & Administrative",
+      fullName: "2. Inventory for Human Resource & Administrative Related Stuff",
+      shortLabel: "HR & Admin",
+      description: "Stationery, kitchen consumables, first aid kits, janitorial supplies, merchandises, celebration supplies, and marketing materials.",
+      color: "#10b981",
+      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      icon: "briefcase"
+    },
+    {
+      id: "WAREHOUSE_LOGICENTRIX",
+      part_no: 3,
+      name: "Warehouse (Logicentrix)",
+      fullName: "3. Inventory for Warehouse Stuff (Logicentrix)",
+      shortLabel: "Warehouse (Logicentrix)",
+      description: "Mainly for Logicentrix warehouse inventory recorded across Mattakkuliya and Kotahena warehouse centers.",
+      color: "#8b5cf6",
+      badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
+      icon: "warehouse"
+    }
+  ],
+  HANDLING_POINTS: [
+    {
+      id: "WAREHOUSE",
+      no: 1,
+      name: "Warehouse",
+      description: "Main warehouse centers (Mattakkuliya and Kotahena at the moment). Additional physical or virtual centers can be created.",
+      centerNameLabel: "Warehouse Center Name",
+      centerNamePlaceholder: "e.g. Mattakkuliya, Kotahena",
+      refLabel: "Warehouse Code",
+      refPlaceholder: "e.g. WH-MTK",
+      icon: "warehouse",
+      color: "#2563eb",
+      badgeClass: "bg-blue-50 text-blue-700 border-blue-200"
+    },
+    {
+      id: "HEAD_OFFICE",
+      no: 2,
+      name: "Head Office",
+      description: "Corporate Head Office stock handling point (Union Place center at the moment).",
+      centerNameLabel: "Head Office Center Name",
+      centerNamePlaceholder: "e.g. Union Place",
+      refLabel: "Center Code",
+      refPlaceholder: "e.g. HO-UP",
+      icon: "building-2",
+      color: "#4f46e5",
+      badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200"
+    },
+    {
+      id: "KELANIYA_STORE",
+      no: 3,
+      name: "Kelaniya Store Room",
+      description: "Kelaniya Store Room handling point (Kelaniya center at the moment).",
+      centerNameLabel: "Store Room Center Name",
+      centerNamePlaceholder: "e.g. Kelaniya",
+      refLabel: "Store Code",
+      refPlaceholder: "e.g. KSR-KLN",
+      icon: "package-check",
+      color: "#10b981",
+      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200"
+    },
+    {
+      id: "BRANCHES",
+      no: 4,
+      name: "Branches",
+      description: "Many Physical or Virtual Centers can be created here under the Branch Name.",
+      centerNameLabel: "Branch Name",
+      centerNamePlaceholder: "e.g. Kandy Branch, Galle Branch",
+      refLabel: "Branch Code",
+      refPlaceholder: "e.g. BR-KDY-P or BR-KDY-V",
+      icon: "git-branch",
+      color: "#f59e0b",
+      badgeClass: "bg-amber-50 text-amber-700 border-amber-200"
+    },
+    {
+      id: "PROJECTS_SITES",
+      no: 5,
+      name: "Projects or Sites",
+      description: "Many Physical or Virtual Centers can be created here under the CR or BR Reference Number (e.g. CRN2500073P, CRN2500073V, BRN260001P).",
+      centerNameLabel: "Project / Site Name (or CR/BR Title)",
+      centerNamePlaceholder: "e.g. CRN2500073P - Solar Site Alpha",
+      refLabel: "CR / BR Reference Number",
+      refPlaceholder: "e.g. CRN2500073P, CRN2500073V, BRN260001P",
+      icon: "hard-hat",
+      color: "#8b5cf6",
+      badgeClass: "bg-purple-50 text-purple-700 border-purple-200"
+    }
+  ]
+};
 
 window.EXIMUS_PRELOADED_DATA = {
   system_info: {
-    system_name: "EXIMUS – Professional Electrical Inventory Management System",
-    company: "EXIMUS",
+    system_name: "EPE-INVENTORY [INVENTORY MANAGEMENT]",
+    company: "EXIMIUS POWER AND ENERGY",
+    erp_module: "PROCUREMENT MANAGEMENT",
     source_file: "OFFICE ELECTRICAL INVENTORY (2026.07.01).xlsx",
     import_date: "2026-07-01",
-    version: "1.0.0",
+    version: "2.0.0",
     summary: {
       total_master_items: 247,
       total_worksheet_01_items: 243,
-      total_categories: 4,
+      total_major_parts: 3,
+      total_categories: 19,
       total_locations: 20,
-      total_warehouses: 5,
+      total_handling_points: 5,
+      total_warehouses: 4,
       total_warehouse_transfers: 1,
       total_issued_records: 2,
       total_permanent_records: 2,
       total_new_purchases: 2
     }
   },
+  // Stock Handling Centers across the 5 Stock Handling Points
   warehouses: [
     {
-      id: "WH-01",
-      code: "WH-01",
-      name: "Main Central Warehouse",
-      location: "Head Office Complex, Colombo",
-      manager: "Mr. Danushka (Senior Site Admin)",
+      id: "CTR-WH-MTK",
+      code: "WH-MTK",
+      ref_number: "WH-MTK",
+      name: "Mattakkuliya",
+      handling_point: "WAREHOUSE",
+      center_type: "PHYSICAL",
+      location: "Logicentrix Warehouse, Mattakkuliya",
+      manager: "Warehouse Operations Officer",
       contact: "+94 11 234 5678",
-      type: "Central Hub",
+      type: "Physical Center",
+      is_default: false,
+      description: "Logicentrix Warehouse — Mattakkuliya physical stock handling center."
+    },
+    {
+      id: "CTR-WH-KTH",
+      code: "WH-KTH",
+      ref_number: "WH-KTH",
+      name: "Kotahena",
+      handling_point: "WAREHOUSE",
+      center_type: "PHYSICAL",
+      location: "Logicentrix Warehouse, Kotahena",
+      manager: "Warehouse Storekeeper",
+      contact: "+94 11 234 5679",
+      type: "Physical Center",
+      is_default: false,
+      description: "Logicentrix Warehouse — Kotahena physical stock handling center."
+    },
+    {
+      id: "CTR-HO-UP",
+      code: "HO-UP",
+      ref_number: "HO-UP",
+      name: "Union Place",
+      handling_point: "HEAD_OFFICE",
+      center_type: "PHYSICAL",
+      location: "Head Office Complex, Union Place, Colombo 02",
+      manager: "Mr. Danushka (Senior Site Admin)",
+      contact: "+94 11 234 5680",
+      type: "Physical Center",
       is_default: true,
-      description: "Primary central distribution store for electrical components, tools, cables, and switchgear."
+      description: "Head Office primary physical center at Union Place for office, HR/admin, and engineering inventory."
     },
     {
-      id: "WH-02",
-      code: "WH-02",
-      name: "Site A Storage Depot",
-      location: "Project Site Alpha (Residential Solar)",
-      manager: "Site Engineer 1",
-      contact: "+94 77 123 4567",
-      type: "Site Store",
+      id: "CTR-KSR-KLN",
+      code: "KSR-KLN",
+      ref_number: "KSR-KLN",
+      name: "Kelaniya",
+      handling_point: "KELANIYA_STORE",
+      center_type: "PHYSICAL",
+      location: "Kelaniya Store Room Facility",
+      manager: "Regional Storekeeper",
+      contact: "+94 11 234 5681",
+      type: "Physical Center",
       is_default: false,
-      description: "Active field container depot for ongoing rooftop solar PV installation."
-    },
-    {
-      id: "WH-03",
-      code: "WH-03",
-      name: "Site B Field Store",
-      location: "Commercial Site Beta",
-      manager: "Site Engineer 2",
-      contact: "+94 71 987 6543",
-      type: "Site Store",
-      is_default: false,
-      description: "Commercial factory site storage for electrical switchgear and cabling."
-    },
-    {
-      id: "WH-04",
-      code: "WH-04",
-      name: "Project Solar Staging Yard",
-      location: "Logistics Yard, Industrial Zone",
-      manager: "Logistics Officer",
-      contact: "+94 76 555 4321",
-      type: "Staging Yard",
-      is_default: false,
-      description: "Heavy staging yard for bulk cable drums, solar inverters, and staging equipment."
-    },
-    {
-      id: "WH-05",
-      code: "WH-05",
-      name: "Technical Workshop & Service Store",
-      location: "Testing & Maintenance Facility",
-      manager: "Lead Technician",
-      contact: "+94 70 888 9999",
-      type: "Workshop",
-      is_default: false,
-      description: "Testing facility for power tools calibration, meter diagnostics, and servicing."
+      description: "Kelaniya Store Room physical center for regional tools, switchgears, and site materials."
     }
   ],
   warehouse_transfers: [
@@ -83,57 +196,197 @@ window.EXIMUS_PRELOADED_DATA = {
       id: "TRF-001",
       transfer_no: "TRF-2026-001",
       date: "2026-07-15",
-      from_warehouse_id: "WH-01",
-      from_warehouse_name: "Main Central Warehouse",
-      to_warehouse_id: "WH-02",
-      to_warehouse_name: "Site A Storage Depot",
+      from_warehouse_id: "CTR-HO-UP",
+      from_warehouse_name: "Union Place (Head Office)",
+      to_warehouse_id: "CTR-KSR-KLN",
+      to_warehouse_name: "Kelaniya (Kelaniya Store Room)",
       item_id: "MAT-127",
       item_code: "ELE-00F-07",
       item_name: "Safety Jackets",
+      category: "PPE & Uniforms",
       quantity: 2,
       unit: "Pcs",
       authorized_by: "Mr. Danushka",
       driver_info: "Vehicle WP-CA-4521 / Driver K. Perera",
       status: "COMPLETED",
-      notes: "Stock transfer of safety vests for Site Alpha deployment"
+      notes: "Stock transfer of safety vests from Union Place Head Office to Kelaniya Store Room"
     }
   ],
+  // 19 Sub-Categories organized under the 3 Major Inventory Parts
   categories: [
+    // Part 1: Office & Engineering Stuff (10 Sub-Categories)
     {
       id: "CAT-01",
-      name: "HAND TOOLS",
-      code: "HT",
-      description: "Manual hand tools, wrenches, cutters, screwdrivers, pliers, and measuring instruments.",
-      icon: "wrench",
-      color: "#2563eb",
-      badge_color: "bg-blue-100 text-blue-800"
+      major_category: "OFFICE_ENGINEERING",
+      name: "Office Furnishing",
+      code: "OF",
+      description: "Office desks, ergonomic chairs, workstations, conference tables, and filing cabinets.",
+      icon: "armchair",
+      color: "#0ea5e9"
     },
     {
       id: "CAT-02",
-      name: "MATERIALS",
-      code: "MAT",
-      description: "Electrical installation materials, cables, connectors, wire markers, fasteners, and safety gear.",
-      icon: "package",
-      color: "#10b981",
-      badge_color: "bg-emerald-100 text-emerald-800"
+      major_category: "OFFICE_ENGINEERING",
+      name: "Office Fixtures and Fittings",
+      code: "OFF",
+      description: "Lighting fixtures, partitions, blinds, shelving racks, AC fittings, and mounted installations.",
+      icon: "lamp",
+      color: "#0284c7"
     },
     {
       id: "CAT-03",
-      name: "POWER EQUIPMENT",
-      code: "PE",
-      description: "Power drills, blowers, grinders, saw frames, battery packs, and heavy power tools.",
-      icon: "zap",
-      color: "#f59e0b",
-      badge_color: "bg-amber-100 text-amber-800"
+      major_category: "OFFICE_ENGINEERING",
+      name: "Interior Accents",
+      code: "IA",
+      description: "Signage, wall frames, planters, reception decor, and office interior accents.",
+      icon: "frame",
+      color: "#6366f1"
     },
     {
       id: "CAT-04",
-      name: "SWITCH GEARS",
+      major_category: "OFFICE_ENGINEERING",
+      name: "IT & Hardware",
+      code: "IT",
+      description: "Computers, routers, phones, storage drives, biometric scanners, UPS, and networking hardware.",
+      icon: "monitor",
+      color: "#4f46e5"
+    },
+    {
+      id: "CAT-05",
+      major_category: "OFFICE_ENGINEERING",
+      name: "Hand Tools",
+      code: "HT",
+      description: "Manual hand tools, wrenches, cutters, screwdrivers, pliers, hammers, and stripping tools.",
+      icon: "wrench",
+      color: "#2563eb"
+    },
+    {
+      id: "CAT-06",
+      major_category: "OFFICE_ENGINEERING",
+      name: "Power Tools",
+      code: "PT",
+      description: "Electric drills, blowers, angle grinders, cordless tools, battery packs, and chargers.",
+      icon: "zap",
+      color: "#f59e0b"
+    },
+    {
+      id: "CAT-07",
+      major_category: "OFFICE_ENGINEERING",
+      name: "Measuring Equipment",
+      code: "ME",
+      description: "Earth resistance testers, insulation testers, socket testers, laser meters, and measuring tapes.",
+      icon: "gauge",
+      color: "#ea580c"
+    },
+    {
+      id: "CAT-08",
+      major_category: "OFFICE_ENGINEERING",
+      name: "Switchgears",
       code: "SG",
-      description: "Distribution boards, MCCBs, MCBs, RCCBs, SPDs, isolators, and modular sockets.",
+      description: "Distribution boards, MCCBs, MCBs, RCCBs, SPDs, isolators, timers, and modular sockets.",
       icon: "cpu",
-      color: "#8b5cf6",
-      badge_color: "bg-purple-100 text-purple-800"
+      color: "#8b5cf6"
+    },
+    {
+      id: "CAT-09",
+      major_category: "OFFICE_ENGINEERING",
+      name: "Engineering Materials",
+      code: "EM",
+      description: "Solar cables, MC4 connectors, wire markers, fasteners, lugs, ferrules, inverters, and installation supplies.",
+      icon: "package",
+      color: "#10b981"
+    },
+    {
+      id: "CAT-10",
+      major_category: "OFFICE_ENGINEERING",
+      name: "PPE & Uniforms",
+      code: "PPE",
+      description: "Safety helmets, reflective jackets, safety shoes, gloves, goggles, earplugs, and company uniforms.",
+      icon: "shield-check",
+      color: "#ec4899"
+    },
+    // Part 2: Human Resource & Administrative Stuff (7 Sub-Categories)
+    {
+      id: "CAT-11",
+      major_category: "HR_ADMIN",
+      name: "Stationery",
+      code: "STN",
+      description: "Papers, pens, folders, binders, notebooks, toners, and daily office stationery.",
+      icon: "pen-tool",
+      color: "#14b8a6"
+    },
+    {
+      id: "CAT-12",
+      major_category: "HR_ADMIN",
+      name: "Kitchen Consumables",
+      code: "KTC",
+      description: "Tea, coffee, sugar, cups, water dispensers, and pantry consumables.",
+      icon: "coffee",
+      color: "#f97316"
+    },
+    {
+      id: "CAT-13",
+      major_category: "HR_ADMIN",
+      name: "First Aid Kits",
+      code: "FAK",
+      description: "Medical kits, bandages, antiseptics, emergency response boxes, and workplace first aid refills.",
+      icon: "heart-pulse",
+      color: "#ef4444"
+    },
+    {
+      id: "CAT-14",
+      major_category: "HR_ADMIN",
+      name: "Janitorial Supplies",
+      code: "JAN",
+      description: "Cleaning detergents, disinfectants, tissues, mops, brooms, and housekeeping consumables.",
+      icon: "sparkles",
+      color: "#06b6d4"
+    },
+    {
+      id: "CAT-15",
+      major_category: "HR_ADMIN",
+      name: "Merchandises",
+      code: "MER",
+      description: "Branded corporate gifts, mugs, caps, bags, and company merchandise stock.",
+      icon: "shopping-bag",
+      color: "#84cc16"
+    },
+    {
+      id: "CAT-16",
+      major_category: "HR_ADMIN",
+      name: "Celebration Supplies",
+      code: "CEL",
+      description: "Event decorations, festival supplies, employee celebration items, and ceremony kits.",
+      icon: "party-popper",
+      color: "#d946ef"
+    },
+    {
+      id: "CAT-17",
+      major_category: "HR_ADMIN",
+      name: "Marketing Materials",
+      code: "MKT",
+      description: "Brochures, banners, roll-up stands, flyers, business cards, and promotional collateral.",
+      icon: "megaphone",
+      color: "#f43f5e"
+    },
+    // Part 3: Warehouse Stuff (Logicentrix) (2 Sub-Categories)
+    {
+      id: "CAT-18",
+      major_category: "WAREHOUSE_LOGICENTRIX",
+      name: "Warehouse - Mattakkuliya",
+      code: "WHM",
+      description: "Logicentrix warehouse stock and logistics assets recorded at Mattakkuliya Warehouse.",
+      icon: "warehouse",
+      color: "#7c3aed"
+    },
+    {
+      id: "CAT-19",
+      major_category: "WAREHOUSE_LOGICENTRIX",
+      name: "Warehouse - Kotahena",
+      code: "WHK",
+      description: "Logicentrix warehouse stock and logistics assets recorded at Kotahena Warehouse.",
+      icon: "building-2",
+      color: "#6d28d9"
     }
   ],
   locations: [
