@@ -204,10 +204,10 @@ class TransfersManager {
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="8" class="text-center py-12 text-slate-400">
+          <td colspan="9" class="text-center py-12 text-slate-400">
             <i data-lucide="arrow-left-right" class="w-10 h-10 mx-auto text-slate-300 mb-2"></i>
-            <p class="font-medium text-slate-600">No warehouse transfers found</p>
-            <p class="text-xs text-slate-400 mt-1">Click "+ New Stock Transfer" to transfer components between warehouses.</p>
+            <p class="font-medium text-slate-600">No Goods Transfers found</p>
+            <p class="text-xs text-slate-400 mt-1">Click "+ New Goods Transfer" to transfer items between handling centers.</p>
           </td>
         </tr>
       `;
@@ -219,41 +219,46 @@ class TransfersManager {
       return `
         <tr class="hover:bg-slate-50 border-b border-slate-100 transition text-sm">
           <td class="py-3 px-4 font-mono font-semibold text-blue-600 whitespace-nowrap">
-            ${t.transfer_no || t.id}
+            ${EximusUtils.escapeHTML(t.transfer_no || t.id)}
           </td>
           <td class="py-3 px-4 text-slate-600 whitespace-nowrap">
-            ${t.date || "N/A"}
+            ${EximusUtils.escapeHTML(t.date || "N/A")}
           </td>
           <td class="py-3 px-4 whitespace-nowrap">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
               <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
-              ${t.from_warehouse_name || t.from_warehouse_id}
+              ${EximusUtils.escapeHTML(t.from_warehouse_name || t.from_warehouse_id)}
             </span>
           </td>
           <td class="py-3 px-4 whitespace-nowrap">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
               <i data-lucide="corner-down-right" class="w-3.5 h-3.5"></i>
-              ${t.to_warehouse_name || t.to_warehouse_id}
+              ${EximusUtils.escapeHTML(t.to_warehouse_name || t.to_warehouse_id)}
+            </span>
+          </td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="font-mono text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+              ${EximusUtils.escapeHTML(t.item_code || t.item_id || "-")}
             </span>
           </td>
           <td class="py-3 px-4 font-medium text-slate-800">
-            <div>${t.item_name}</div>
-            <div class="text-xs text-slate-400 font-mono">${t.item_code || "No code"} &bull; ${t.category || "General"}</div>
+            <div>${EximusUtils.escapeHTML(t.item_name)}</div>
+            <div class="text-xs text-slate-400">${EximusUtils.escapeHTML(t.category || "General")}</div>
           </td>
           <td class="py-3 px-4 text-right font-bold text-slate-900 whitespace-nowrap">
             <span class="px-2 py-1 bg-slate-100 rounded text-slate-800 font-mono">${t.quantity}</span>
-            <span class="text-xs font-normal text-slate-500">${t.unit || "Pcs"}</span>
+            <span class="text-xs font-normal text-slate-500">${EximusUtils.escapeHTML(t.unit || "Pcs")}</span>
           </td>
           <td class="py-3 px-4 text-slate-600 text-xs whitespace-nowrap">
-            <div class="font-medium text-slate-800">${t.authorized_by || "Store Keeper"}</div>
-            <div class="text-slate-400">${t.driver_info || "Direct Handover"}</div>
+            <div class="font-medium text-slate-800">${EximusUtils.escapeHTML(t.authorized_by || "Store Keeper")}</div>
+            <div class="text-slate-400">${EximusUtils.escapeHTML(t.driver_info || "Direct Handover")}</div>
           </td>
           <td class="py-3 px-4 text-center whitespace-nowrap">
             <button onclick="window.EximusTransfers.viewWaybill('${t.id}')" 
-                    title="View & Print Transfer Waybill"
+                    title="View & Print Goods Transfer Note (GTN)"
                     class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition">
               <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-              Waybill
+              GTN Note
             </button>
           </td>
         </tr>
@@ -742,12 +747,13 @@ class TransfersManager {
                  class="h-12 w-auto object-contain">
             <div>
               <h1 class="text-xl font-black text-slate-900 tracking-tight">EXIMIUS POWER AND ENERGY</h1>
-              <p class="text-xs text-slate-500 uppercase tracking-widest font-semibold">Electrical Division &bull; Inter-Warehouse Goods Dispatch Note</p>
+              <p class="text-xs text-slate-500 uppercase tracking-widest font-semibold">Procurement Management &bull; Goods Transfer Note (GTN)</p>
             </div>
           </div>
           <div class="text-right">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Goods Transfer No</div>
             <div class="inline-block px-3 py-1 bg-slate-900 text-white rounded font-mono font-bold text-sm tracking-wide">
-              ${t.transfer_no || t.id}
+              ${EximusUtils.escapeHTML(t.transfer_no || t.id)}
             </div>
             <div class="text-xs text-slate-500 mt-1">Date: <strong class="text-slate-800">${t.date || "N/A"}</strong></div>
             <div class="text-xs text-emerald-600 font-bold uppercase mt-0.5">Status: COMPLETED</div>
