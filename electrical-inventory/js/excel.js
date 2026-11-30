@@ -194,10 +194,24 @@ const EximusExcel = {
           const qty = Number(row[8]) || 0;
 
           const itemId = EximusUtils.generateId(currentCategory.slice(0, 2));
+          const tempItem = {
+            category: currentCategory,
+            item_name: itemName,
+            description: desc
+          };
+          const classified = window.EPE_TAXONOMY
+            ? window.EPE_TAXONOMY.classifyItemCategory(tempItem)
+            : { category: currentCategory, major_category: "OFFICE_ENGINEERING" };
 
           const itemObj = {
             id: itemId,
-            category: currentCategory,
+            major_category: classified.major_category,
+            category: classified.category,
+            handling_point: "HEAD_OFFICE",
+            center_id: "CTR-HO-UP",
+            center_name: "Union Place",
+            warehouse_id: "CTR-HO-UP",
+            warehouse_stock: { "CTR-HO-UP": qty },
             category_no: catNo,
             item_code: "ELE-" + catNo,
             item_name: itemName,
@@ -379,7 +393,10 @@ const EximusExcel = {
       No: i.category_no || idx + 1,
       "Item Code": i.item_code || i.id,
       Items: i.item_name || "",
+      "Major Part": i.major_category || "",
       Category: i.category || "",
+      "Handling Point": i.handling_point || "",
+      Center: i.center_name || "",
       Description: i.description || "",
       "Brand Name": i.brand_name || "",
       Model: i.model || "",
