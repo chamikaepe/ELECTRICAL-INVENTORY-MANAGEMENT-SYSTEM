@@ -141,6 +141,48 @@
           <p class="sidebar-text px-2.5 text-[10px] font-bold uppercase tracking-wider text-amber-400/90">PROCUREMENT MANAGEMENT</p>
         </div>
 
+        <a href="#proc-mrf" onclick="EximusApp.navigate('proc-mrf')" data-nav-target="proc-mrf" class="nav-item" title="Material Request Form (MRF)">
+          <i data-lucide="clipboard-list" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Material Request (MRF)</span>
+          <span id="navBadgeProc_MRF" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">0</span>
+        </a>
+
+        <a href="#proc-dn" onclick="EximusApp.navigate('proc-dn')" data-nav-target="proc-dn" class="nav-item" title="Delivery Note (DN)">
+          <i data-lucide="truck" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Delivery Note (DN)</span>
+          <span id="navBadgeProc_DN" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">0</span>
+        </a>
+
+        <a href="#proc-gdn" onclick="EximusApp.navigate('proc-gdn')" data-nav-target="proc-gdn" class="nav-item" title="Goods Dispatch Note (GDN)">
+          <i data-lucide="send" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Goods Dispatch (GDN)</span>
+          <span id="navBadgeProc_GDN" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">0</span>
+        </a>
+
+        <a href="#proc-grn" onclick="EximusApp.navigate('proc-grn')" data-nav-target="proc-grn" class="nav-item" title="Goods Receive Note (GRN)">
+          <i data-lucide="package-plus" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Goods Receive (GRN)</span>
+          <span id="navBadgeProc_GRN" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">0</span>
+        </a>
+
+        <a href="#transfers" onclick="EximusApp.navigate('transfers')" data-nav-target="transfers" class="nav-item" title="Goods Transfer Note (GTN)">
+          <i data-lucide="arrow-left-right" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Goods Transfer (GTN)</span>
+          <span id="navBadgeCentersCount" class="sidebar-badge ml-auto text-[10px] font-mono font-bold bg-blue-900/60 text-blue-300 px-1.5 py-0.5 rounded">4</span>
+        </a>
+
+        <a href="#proc-grt" onclick="EximusApp.navigate('proc-grt')" data-nav-target="proc-grt" class="nav-item" title="Goods Return Note (GRT)">
+          <i data-lucide="rotate-ccw" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Goods Return (GRT)</span>
+          <span id="navBadgeProc_GRT" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">0</span>
+        </a>
+
+        <a href="#proc-bom" onclick="EximusApp.navigate('proc-bom')" data-nav-target="proc-bom" class="nav-item" title="Bill of Materials (BOM)">
+          <i data-lucide="layers" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Bill of Materials (BOM)</span>
+          <span id="navBadgeProc_BOM" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">0</span>
+        </a>
+
         <a href="#issued-items" onclick="EximusApp.navigate('issued-items')" data-nav-target="issued-items" class="nav-item" title="Issued Items">
           <i data-lucide="arrow-up-right" class="w-4 h-4 flex-shrink-0"></i>
           <span class="sidebar-text truncate">Issued Items</span>
@@ -154,12 +196,6 @@
         <a href="#new-purchases" onclick="EximusApp.navigate('new-purchases')" data-nav-target="new-purchases" class="nav-item" title="New Purchases">
           <i data-lucide="shopping-cart" class="w-4 h-4 flex-shrink-0"></i>
           <span class="sidebar-text truncate">New Purchases</span>
-        </a>
-
-        <a href="#transfers" onclick="EximusApp.navigate('transfers')" data-nav-target="transfers" class="nav-item" title="Stock Transfers & Centers">
-          <i data-lucide="arrow-left-right" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Stock Transfers</span>
-          <span id="navBadgeCentersCount" class="sidebar-badge ml-auto text-[10px] font-mono font-bold bg-blue-900/60 text-blue-300 px-1.5 py-0.5 rounded">4</span>
         </a>
 
         <a href="#stock-movements" onclick="EximusApp.navigate('stock-movements')" data-nav-target="stock-movements" class="nav-item" title="Stock Movements Audit">
@@ -607,11 +643,11 @@
                   <th onclick="EximusInventory.sort('category_no')" class="cursor-pointer select-none text-center w-12 hover:text-blue-600">No ↕</th>
                   <th onclick="EximusInventory.sort('item_code')" class="cursor-pointer select-none hover:text-blue-600">Code ↕</th>
                   <th onclick="EximusInventory.sort('item_name')" class="cursor-pointer select-none hover:text-blue-600 min-w-[200px]">Item Name ↕</th>
-                  <th onclick="EximusInventory.sort('category')" class="cursor-pointer select-none hover:text-blue-600">Major Part / Sub-Category ↕</th>
                   <th>Description</th>
+                  <th>Technical Specs</th>
+                  <th onclick="EximusInventory.sort('category')" class="cursor-pointer select-none hover:text-blue-600">Major Part / Sub-Category ↕</th>
                   <th>Brand</th>
                   <th>Model</th>
-                  <th>Technical Specs</th>
                   <th onclick="EximusInventory.sort('location')" class="cursor-pointer select-none hover:text-blue-600 min-w-[175px]">Handling Center &amp; Bin ↕</th>
                   <th class="text-center">Unit</th>
                   <th onclick="EximusInventory.sort('quantity')" class="cursor-pointer select-none text-right hover:text-blue-600">Quantity ↕</th>
@@ -902,7 +938,10 @@
               <option value="ISSUE">Issue Item</option>
               <option value="RETURN">Return Item</option>
               <option value="PERMANENT_ISSUE">Permanent Issue</option>
-              <option value="WAREHOUSE_TRANSFER">Warehouse Transfer</option>
+              <option value="WAREHOUSE_TRANSFER">Goods Transfer (GTN)</option>
+              <option value="GDN">Goods Dispatch (GDN)</option>
+              <option value="GRN">Goods Receive (GRN)</option>
+              <option value="GRT">Goods Return (GRT)</option>
               <option value="ADJUSTMENT">Stock Adjustment</option>
             </select>
           </div>
@@ -942,7 +981,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Total Transfers</span>
+              <span class="text-xs font-semibold text-slate-500">Total Goods Transfers</span>
               <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
                 <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
               </div>
@@ -990,7 +1029,7 @@
           <div class="flex items-center gap-1 border-b sm:border-b-0 border-slate-100">
             <button id="tabBtnTransfers" onclick="window.EximusTransfers.switchTab('transfers')" class="px-4 py-2 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 bg-white transition flex items-center gap-2">
               <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-              Transfers Ledger
+              Goods Transfer Ledger (GTN)
             </button>
             <button id="tabBtnWarehouses" onclick="window.EximusTransfers.switchTab('warehouses')" class="px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition flex items-center gap-2">
               <i data-lucide="building-2" class="w-4 h-4"></i>
@@ -998,31 +1037,35 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <button onclick="window.EximusTransfers.openCreateCenterModal()" class="btn-secondary text-xs font-semibold py-2 px-3 flex items-center gap-1.5">
               <i data-lucide="plus" class="w-4 h-4"></i>
               Add Center
             </button>
             <button id="btnNewTransfer" onclick="window.EximusTransfers.openNewTransferModal()" class="btn-primary text-xs font-semibold py-2 px-3.5 flex items-center gap-1.5 shadow-sm">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              + New Stock Transfer
+              + New Goods Transfer
+            </button>
+            <button id="btnSolarComponent" type="button" class="btn-primary text-xs font-semibold py-2 px-3.5 flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="sun" class="w-4 h-4"></i>
+              Solar Component
             </button>
           </div>
         </div>
 
-        <!-- VIEW 1: TRANSFERS LEDGER TABLE -->
+        <!-- VIEW 1: GOODS TRANSFER LEDGER TABLE -->
         <div id="transfersListView" class="space-y-4">
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
               <div class="relative flex-1">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input id="transferSearchInput" type="text" placeholder="Search by transfer #, item, vehicle, officer..." class="form-input pl-9 pr-4 py-2 text-xs">
+                <input id="transferSearchInput" type="text" placeholder="Search by GTN #, item code, item, vehicle, officer..." class="form-input pl-9 pr-4 py-2 text-xs">
               </div>
               <select id="transferFilterFrom" class="form-select text-xs sm:w-48">
-                <option value="">All Source Warehouses</option>
+                <option value="">All Source Centers</option>
               </select>
               <select id="transferFilterTo" class="form-select text-xs sm:w-48">
-                <option value="">All Destination Warehouses</option>
+                <option value="">All Destination Centers</option>
               </select>
             </div>
             <div class="flex items-center justify-between sm:justify-end gap-2">
@@ -1037,14 +1080,15 @@
               <table class="w-full text-left enterprise-table">
                 <thead>
                   <tr>
-                    <th>Transfer No</th>
+                    <th>Goods Transfer No</th>
                     <th>Date</th>
-                    <th>Source Warehouse</th>
+                    <th>Source Center</th>
                     <th>Destination</th>
+                    <th>Item Code</th>
                     <th>Item Transferred</th>
                     <th class="text-right">Quantity</th>
                     <th>Logistics / Driver</th>
-                    <th class="text-center">Waybill</th>
+                    <th class="text-center">GTN Note</th>
                   </tr>
                 </thead>
                 <tbody id="transfersTableBody">
@@ -1078,6 +1122,13 @@
             <!-- Populated by transfers.js -->
           </div>
         </div>
+      </section>
+
+      <!-- ==================================================================
+           SECTION: PROCUREMENT MANAGEMENT DOCUMENTS (MRF, DN, GDN, GRN, GRT, BOM)
+           ================================================================== -->
+      <section id="section-procurement" class="app-section space-y-5 hidden">
+        <!-- Dynamically rendered by procurement.js -->
       </section>
 
       <!-- ==================================================================
@@ -1944,8 +1995,8 @@
             <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold text-slate-900">New Inter-Warehouse Stock Transfer</h3>
-            <p class="text-xs text-slate-500">Transfer electrical components between company warehouses</p>
+            <h3 class="text-base font-bold text-slate-900">New Goods Transfer Note (GTN)</h3>
+            <p class="text-xs text-slate-500">Transfer items between Handling Centers (Format: EPEGTN(yy)(mm)(dd)-Sq)</p>
           </div>
         </div>
         <button onclick="window.EximusTransfers.closeNewTransferModal()" class="text-slate-400 hover:text-slate-600">
@@ -2129,13 +2180,13 @@
     </div>
   </div>
 
-  <!-- 18. Printable Transfer Waybill Modal -->
+  <!-- 18. Printable Goods Transfer Note (GTN) Modal -->
   <div id="waybillModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
     <div class="modal-card max-w-3xl w-full p-6 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4 print:hidden">
         <div class="flex items-center gap-2">
           <i data-lucide="printer" class="w-5 h-5 text-blue-600"></i>
-          <h3 class="text-sm font-bold text-slate-900">Goods Dispatch Note / Transfer Waybill</h3>
+          <h3 class="text-sm font-bold text-slate-900">Goods Transfer Note (GTN)</h3>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="window.EximusTransfers.printCurrentWaybill()" class="btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5">
@@ -2150,6 +2201,139 @@
 
       <!-- Printable Content Container -->
       <div id="waybillPrintContent"></div>
+    </div>
+  </div>
+
+  <!-- 19. Create Procurement Document Modal (MRF, DN, GDN, GRN, GRT, BOM) -->
+  <div id="procurementDocModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="modal-card max-w-2xl w-full p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="procModalTitle" class="text-base font-bold text-slate-900">New Procurement Document</h3>
+            <p id="procModalSubtitle" class="text-xs text-slate-500">Reference Format: EPEMRF(yy)(mm)(dd)-Sq</p>
+          </div>
+        </div>
+        <button onclick="EximusUtils.closeModal('procurementDocModal')" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="procurementDocForm" onsubmit="EximusProcurement.handleSaveDoc(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="procFormDocType">
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-700 mb-1">Reference Number *</label>
+            <input id="procFormDocNo" type="text" required class="form-input font-mono font-bold text-blue-800" placeholder="EPEMRF261130-01">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Document Date *</label>
+            <input id="procFormDate" type="date" required onchange="EximusProcurement.refreshPreviewRefNo()" class="form-input">
+          </div>
+          <div id="procFormCrnWrapper" class="sm:col-span-3 hidden">
+            <label class="block font-semibold text-purple-800 mb-1">5-Digit Customer Reference Number (xxxxx for CRN(yy)(xxxxx)-BOM) *</label>
+            <input id="procFormCustomerRef5" type="text" maxlength="5" oninput="EximusProcurement.refreshPreviewRefNo()" class="form-input font-mono font-bold" placeholder="e.g. 00073">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="procFormCenterLabel" class="block font-semibold text-slate-700 mb-1">Handling Center *</label>
+            <select id="procFormCenterId" required class="form-select"></select>
+          </div>
+          <div>
+            <label id="procFormPartyLabel" class="block font-semibold text-slate-700 mb-1">Party / Project *</label>
+            <input id="procFormPartyName" type="text" required class="form-input" placeholder="e.g. Site Alpha / Vendor">
+          </div>
+        </div>
+
+        <!-- Line Items Builder -->
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+          <p class="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Document Line Items</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="procFormLineItemSelect" class="form-select flex-1"></select>
+            <input id="procFormLineQty" type="number" min="1" value="1" class="form-input w-24 font-bold text-center" placeholder="Qty">
+            <button type="button" onclick="EximusProcurement.addLineItemToModal()" class="btn-secondary text-xs font-semibold py-2 px-3 flex-shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              Add Item
+            </button>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <table class="w-full text-left">
+              <thead class="bg-slate-100 text-slate-600 text-[11px] border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-2.5">Item Code</th>
+                  <th class="py-2 px-2.5">Item Name</th>
+                  <th class="py-2 px-2.5">Category</th>
+                  <th class="py-2 px-2.5 text-right">Qty</th>
+                  <th class="py-2 px-2.5 text-center w-10"></th>
+                </tr>
+              </thead>
+              <tbody id="procModalLineItemsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="procFormStockEffectBox" class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center gap-2.5 hidden">
+          <input id="procFormApplyStock" type="checkbox" checked class="w-4 h-4 text-emerald-700 rounded">
+          <label for="procFormApplyStock" id="procFormStockEffectLabel" class="font-semibold text-emerald-900 cursor-pointer">Update inventory stock automatically</label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Authorized / Prepared By</label>
+            <input id="procFormAuthorizedBy" type="text" class="form-input" value="Mr. Anuruddha Jayawardhana">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Document Status</label>
+            <select id="procFormStatus" class="form-select">
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="PENDING">PENDING</option>
+              <option value="DRAFT">DRAFT</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Remarks / Notes</label>
+          <textarea id="procFormNotes" rows="2" class="form-textarea" placeholder="Project reference, vehicle info, or remarks..."></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="EximusUtils.closeModal('procurementDocModal')" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary font-semibold">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            Save &amp; Print Document
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 20. Printable Procurement Document Modal -->
+  <div id="procurementPrintModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="modal-card max-w-3xl w-full p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4 print:hidden">
+        <div class="flex items-center gap-2">
+          <i data-lucide="printer" class="w-5 h-5 text-blue-600"></i>
+          <h3 class="text-sm font-bold text-slate-900">Procurement Management Document</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="EximusProcurement.printCurrentDocument()" class="btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            Print Document
+          </button>
+          <button onclick="EximusUtils.closeModal('procurementPrintModal')" class="text-slate-400 hover:text-slate-600 p-1">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="procurementPrintContent"></div>
     </div>
   </div>
 
@@ -2177,6 +2361,7 @@
   <script src="js/transactions.js"></script>
   <script src="js/locations.js"></script>
   <script src="js/transfers.js"></script>
+  <script src="js/procurement.js"></script>
   <script src="js/reports.js"></script>
   <script src="js/excel.js"></script>
 
