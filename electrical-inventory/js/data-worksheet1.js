@@ -476,6 +476,83 @@ window.EXIMUS_STOCK_MOVEMENTS = [
   }
 ];
 
+// Taxonomy & Legacy Classification Helpers (Single Source of Truth)
+window.EPE_TAXONOMY = {
+  getMajorPartForCategory(subCategoryName) {
+    const cats = window.EXIMUS_PRELOADED_DATA?.categories || [];
+    const target = String(subCategoryName || "").trim().toLowerCase();
+    const match = cats.find((c) => c.name.toLowerCase() === target);
+    if (match) return match.major_category;
+
+    const hrList = ["stationery", "kitchen consumables", "first aid kits", "janitorial supplies", "merchandises", "celebration supplies", "marketing materials"];
+    if (hrList.includes(target)) return "HR_ADMIN";
+    if (target.startsWith("warehouse -") || target.includes("logicentrix")) return "WAREHOUSE_LOGICENTRIX";
+    return "OFFICE_ENGINEERING";
+  },
+
+  getMajorPartMeta(majorId) {
+    const parts = window.EPE_CONFIG?.MAJOR_PARTS || [];
+    return parts.find((p) => p.id === majorId) || parts[0];
+  },
+
+  getHandlingPointMeta(hpId) {
+    const hps = window.EPE_CONFIG?.HANDLING_POINTS || [];
+    return hps.find((h) => h.id === hpId) || hps[1];
+  },
+
+  classifyItemCategory(item) {
+    const rawCat = String(item.category || "").trim();
+    const cats = window.EXIMUS_PRELOADED_DATA?.categories || [];
+    const direct = cats.find((c) => c.name.toLowerCase() === rawCat.toLowerCase());
+    if (direct) {
+      return { category: direct.name, major_category: direct.major_category };
+    }
+
+    const nameAndDesc = `${item.item_name || ""} ${item.description || ""} ${item.remarks || ""}`.toLowerCase();
+    const upper = rawCat.toUpperCase();
+
+    if (upper === "HAND TOOLS") {
+      if (/measuring tape|tape measure/i.test(nameAndDesc)) {
+        return { category: "Measuring Equipment", major_category: "OFFICE_ENGINEERING" };
+      }
+      return { category: "Hand Tools", major_category: "OFFICE_ENGINEERING" };
+    }
+
+    if (upper === "POWER EQUIPMENT") {
+      if (/tester|meter/i.test(nameAndDesc)) {
+        return { category: "Measuring Equipment", major_category: "OFFICE_ENGINEERING" };
+      }
+      return { category: "Power Tools", major_category: "OFFICE_ENGINEERING" };
+    }
+
+    if (upper === "SWITCH GEARS") {
+      if (/socket tester/i.test(nameAndDesc)) {
+        return { category: "Measuring Equipment", major_category: "OFFICE_ENGINEERING" };
+      }
+      return { category: "Switchgears", major_category: "OFFICE_ENGINEERING" };
+    }
+
+    // Legacy MATERIALS or uncategorized
+    if (/helmet|glove|shoe|goggle|earplug|safety jacket|saftey jacket|t-shirt|uniform|vest|boot/i.test(nameAndDesc)) {
+      return { category: "PPE & Uniforms", major_category: "OFFICE_ENGINEERING" };
+    }
+    if (/earth tester|insulation tester|distance meter|multimeter|clamp meter|measuring tape/i.test(nameAndDesc)) {
+      return { category: "Measuring Equipment", major_category: "OFFICE_ENGINEERING" };
+    }
+    if (/nokia|phone|pendrive|usb|fingerprint|wi-fi|wifi|router|laptop|printer|monitor|scanner/i.test(nameAndDesc)) {
+      return { category: "IT & Hardware", major_category: "OFFICE_ENGINEERING" };
+    }
+    if (/mccb|mcb|rccb|spd|isolator|breaker|timer|switch socket|db box/i.test(nameAndDesc)) {
+      return { category: "Switchgears", major_category: "OFFICE_ENGINEERING" };
+    }
+    if (/allen key|punch|crimper|plier|wrench|screwdriver|cutter/i.test(nameAndDesc)) {
+      return { category: "Hand Tools", major_category: "OFFICE_ENGINEERING" };
+    }
+
+    return { category: "Engineering Materials", major_category: "OFFICE_ENGINEERING" };
+  }
+};
+
 // Combine all items into preloaded master dataset
 (function() {
   const master = [
@@ -485,12 +562,26 @@ window.EXIMUS_STOCK_MOVEMENTS = [
     ...(window.switchGears || [])
   ];
 
-  // Ensure every item has warehouse tracking (defaults to WH-01 Main Central Warehouse)
-  master.forEach(item => {
-    if (!item.warehouse_id) item.warehouse_id = "WH-01";
-    if (!item.warehouse_stock) {
-      item.warehouse_stock = { "WH-01": Number(item.quantity) || 0 };
+  // Classify every item into the 3 Major Parts + 19 Sub-Categories & link to Head Office -> Union Place
+  master.forEach((item) => {
+    const classified = window.EPE_TAXONOMY.classifyItemCategory(item);
+    item.category = classified.category;
+    item.major_category = classified.major_category;
+
+    if (!item.handling_point) item.handling_point = "HEAD_OFFICE";
+    if (!item.center_id) item.center_id = "CTR-HO-UP";
+    if (!item.center_name) item.center_name = "Union Place";
+    item.warehouse_id = item.center_id;
+    if (!item.warehouse_stock || item.warehouse_stock["WH-01"] !== undefined) {
+      item.warehouse_stock = { [item.center_id]: Number(item.quantity) || 0 };
     }
+  });
+
+  // Tag all 20 office storage bins/locations under Head Office -> Union Place
+  (window.EXIMUS_PRELOADED_DATA.locations || []).forEach((loc) => {
+    if (!loc.handling_point) loc.handling_point = "HEAD_OFFICE";
+    if (!loc.center_id) loc.center_id = "CTR-HO-UP";
+    if (!loc.center_name) loc.center_name = "Union Place";
   });
 
   window.EXIMUS_PRELOADED_DATA.master_items = master;
@@ -499,7 +590,7 @@ window.EXIMUS_STOCK_MOVEMENTS = [
   window.EXIMUS_PRELOADED_DATA.permanent_returnable = window.EXIMUS_PERMANENT_RETURNABLE;
   window.EXIMUS_PRELOADED_DATA.new_purchases = window.EXIMUS_NEW_PURCHASES;
   window.EXIMUS_PRELOADED_DATA.stock_movements = window.EXIMUS_STOCK_MOVEMENTS;
-  
+
   // Update system_info summary
   window.EXIMUS_PRELOADED_DATA.system_info.summary.total_master_items = master.length;
   window.EXIMUS_PRELOADED_DATA.system_info.summary.total_worksheet_01_items = window.EXIMUS_WORKSHEET_01_RECORDS.length;
