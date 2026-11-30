@@ -37,6 +37,7 @@ class AppController {
       { name: "Transactions", fn: () => EximusTransactions.init() },
       { name: "Locations", fn: () => EximusLocations.init() },
       { name: "Transfers", fn: () => EximusTransfers.init() },
+      { name: "Procurement", fn: () => EximusProcurement.init() },
       { name: "Reports", fn: () => EximusReports.init() },
       { name: "Excel", fn: () => EximusExcel.init() }
     ];
@@ -97,7 +98,17 @@ class AppController {
     const sections = document.querySelectorAll(".app-section");
     sections.forEach((sec) => sec.classList.add("hidden"));
 
-    const activeSec = document.getElementById(`section-${sectionId}`);
+    const procMap = {
+      "proc-mrf": { type: "MRF", title: "Procurement • Material Request Form (MRF)" },
+      "proc-dn": { type: "DN", title: "Procurement • Delivery Note (DN)" },
+      "proc-gdn": { type: "GDN", title: "Procurement • Goods Dispatch Note (GDN)" },
+      "proc-grn": { type: "GRN", title: "Procurement • Goods Receive Note (GRN)" },
+      "proc-grt": { type: "GRT", title: "Procurement • Goods Return Note (GRT)" },
+      "proc-bom": { type: "BOM", title: "Procurement • Bill of Materials (BOM)" }
+    };
+
+    const isProc = Boolean(procMap[sectionId]);
+    const activeSec = document.getElementById(isProc ? "section-procurement" : `section-${sectionId}`);
     if (activeSec) {
       activeSec.classList.remove("hidden");
       this.currentSection = sectionId;
@@ -124,7 +135,7 @@ class AppController {
       "permanent-returnable": "Procurement • Permanent & Returnable",
       "new-purchases": "Procurement • New Purchases",
       locations: "Locations & 5 Stock Handling Points",
-      transfers: "Procurement • Stock Transfers & Centers",
+      transfers: "Procurement • Goods Transfer Note (GTN)",
       "stock-movements": "Procurement • Stock Movement Audit",
       reports: "Report and Analytics",
       "import-export": "Import/Export Excel Sheet",
@@ -132,11 +143,13 @@ class AppController {
     };
 
     if (headerTitle) {
-      headerTitle.textContent = titles[sectionId] || "EPE-INVENTORY";
+      headerTitle.textContent = isProc ? procMap[sectionId].title : (titles[sectionId] || "EPE-INVENTORY");
     }
 
     // Specific on-navigate refreshes
-    if (sectionId === "stock-movements") {
+    if (isProc) {
+      EximusProcurement.openSection(procMap[sectionId].type);
+    } else if (sectionId === "stock-movements") {
       this.loadMovements();
     } else if (sectionId === "transfers") {
       EximusTransfers.loadAll();
