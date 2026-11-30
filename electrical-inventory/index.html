@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EXIMIUS POWER AND ENERGY – Electrical Inventory Management System</title>
+  <title>EXIMIUS POWER AND ENERGY – EPE-INVENTORY [INVENTORY MANAGEMENT]</title>
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -88,31 +88,58 @@
       <div class="h-16 flex items-center px-4 border-b border-slate-800/80">
         <div class="sidebar-header-title overflow-hidden whitespace-nowrap">
           <h1 class="font-extrabold text-xs tracking-wider text-white">EXIMIUS POWER AND ENERGY</h1>
-          <p class="text-[10px] text-slate-400 font-medium tracking-tight mt-0.5">ELECTRICAL INVENTORY</p>
+          <p class="text-[10px] text-blue-400 font-semibold tracking-tight mt-0.5">EPE-INVENTORY [ERP]</p>
         </div>
         <div class="sidebar-collapsed-icon hidden items-center justify-center w-full font-black text-amber-500 text-base tracking-wider">
-          EX
+          EPE
         </div>
       </div>
 
-      <!-- Main Navigation Menu (11 Sections) -->
+      <!-- Main ERP Navigation Menu -->
       <nav class="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-140px)]">
+        <p class="sidebar-text px-2.5 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">EPE-INVENTORY</p>
+
         <a href="#dashboard" onclick="EximusApp.navigate('dashboard')" data-nav-target="dashboard" class="nav-item nav-active" title="Executive Dashboard">
           <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
           <span class="sidebar-text truncate">Dashboard</span>
         </a>
 
-        <a href="#master-inventory" onclick="EximusApp.navigate('master-inventory')" data-nav-target="master-inventory" class="nav-item" title="Master Inventory">
+        <a href="#master-inventory" onclick="EximusApp.navigate('master-inventory')" data-nav-target="master-inventory" class="nav-item" title="Master File">
           <i data-lucide="database" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Master Inventory</span>
-          <span class="sidebar-badge ml-auto text-[10px] font-mono font-bold bg-blue-900/60 text-blue-300 px-1.5 py-0.5 rounded">247</span>
+          <span class="sidebar-text truncate">Master File</span>
+          <span id="navBadgeMasterCount" class="sidebar-badge ml-auto text-[10px] font-mono font-bold bg-blue-900/60 text-blue-300 px-1.5 py-0.5 rounded">247</span>
         </a>
 
-        <a href="#categories" onclick="EximusApp.navigate('categories')" data-nav-target="categories" class="nav-item" title="Inventory Categories">
+        <a href="#categories" onclick="EximusApp.navigate('categories')" data-nav-target="categories" class="nav-item" title="Inventory Categories (3 Major Parts)">
           <i data-lucide="folders" class="w-4 h-4 flex-shrink-0"></i>
           <span class="sidebar-text truncate">Categories</span>
-          <span class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">4</span>
+          <span id="navBadgeCategoryCount" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">19</span>
         </a>
+
+        <a href="#locations" onclick="EximusApp.navigate('locations')" data-nav-target="locations" class="nav-item" title="Stock Handling Points & Locations">
+          <i data-lucide="map-pin" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Locations</span>
+          <span id="navBadgeLocationCount" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">5</span>
+        </a>
+
+        <a href="#reports" onclick="EximusApp.navigate('reports')" data-nav-target="reports" class="nav-item" title="Report and Analytics">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Report & Analytics</span>
+        </a>
+
+        <a href="#import-export" onclick="EximusApp.navigate('import-export')" data-nav-target="import-export" class="nav-item" title="Import/Export Excel Sheet">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Import/Export Excel</span>
+        </a>
+
+        <a href="#settings" onclick="EximusApp.navigate('settings')" data-nav-target="settings" class="nav-item" title="Settings and Backup">
+          <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Settings & Backup</span>
+        </a>
+
+        <div class="pt-3 pb-1 border-t border-slate-800/80 mt-2">
+          <p class="sidebar-text px-2.5 text-[10px] font-bold uppercase tracking-wider text-amber-400/90">PROCUREMENT MANAGEMENT</p>
+        </div>
 
         <a href="#issued-items" onclick="EximusApp.navigate('issued-items')" data-nav-target="issued-items" class="nav-item" title="Issued Items">
           <i data-lucide="arrow-up-right" class="w-4 h-4 flex-shrink-0"></i>
@@ -129,36 +156,15 @@
           <span class="sidebar-text truncate">New Purchases</span>
         </a>
 
-        <a href="#locations" onclick="EximusApp.navigate('locations')" data-nav-target="locations" class="nav-item" title="Locations">
-          <i data-lucide="map-pin" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Locations</span>
-          <span class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">16</span>
-        </a>
-
-        <a href="#transfers" onclick="EximusApp.navigate('transfers')" data-nav-target="transfers" class="nav-item" title="Warehouses & Stock Transfers">
-          <i data-lucide="building-2" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Warehouses & Transfers</span>
-          <span class="sidebar-badge ml-auto text-[10px] font-mono font-bold bg-blue-900/60 text-blue-300 px-1.5 py-0.5 rounded">5</span>
+        <a href="#transfers" onclick="EximusApp.navigate('transfers')" data-nav-target="transfers" class="nav-item" title="Stock Transfers & Centers">
+          <i data-lucide="arrow-left-right" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Stock Transfers</span>
+          <span id="navBadgeCentersCount" class="sidebar-badge ml-auto text-[10px] font-mono font-bold bg-blue-900/60 text-blue-300 px-1.5 py-0.5 rounded">4</span>
         </a>
 
         <a href="#stock-movements" onclick="EximusApp.navigate('stock-movements')" data-nav-target="stock-movements" class="nav-item" title="Stock Movements Audit">
           <i data-lucide="activity" class="w-4 h-4 flex-shrink-0"></i>
           <span class="sidebar-text truncate">Stock Movements</span>
-        </a>
-
-        <a href="#reports" onclick="EximusApp.navigate('reports')" data-nav-target="reports" class="nav-item" title="Reports & Analytics">
-          <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Reports & Analytics</span>
-        </a>
-
-        <a href="#import-export" onclick="EximusApp.navigate('import-export')" data-nav-target="import-export" class="nav-item" title="Excel Import & Export">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Excel Import / Export</span>
-        </a>
-
-        <a href="#settings" onclick="EximusApp.navigate('settings')" data-nav-target="settings" class="nav-item" title="Settings & Backup">
-          <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Settings & Backup</span>
         </a>
       </nav>
     </div>
@@ -166,13 +172,13 @@
     <!-- Sidebar Footer / User Profile & Collapse Toggle -->
     <div class="p-3 border-t border-slate-800/80 bg-slate-950/40">
       <div class="flex items-center justify-between">
-        <div class="sidebar-footer-user flex items-center gap-2.5 overflow-hidden">
-          <div class="w-8 h-8 rounded-full bg-blue-600/30 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold text-xs flex-shrink-0">
-            D
+        <div class="sidebar-footer-user flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-emerald-700/30 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-xs flex-shrink-0">
+            AJ
           </div>
-          <div class="overflow-hidden whitespace-nowrap">
-            <p class="text-xs font-semibold text-white truncate">Mr. Danushka</p>
-            <p class="text-[10px] text-slate-400 truncate">Senior Site Admin</p>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white truncate" title="Mr. Anuruddha Jayawardhana">Mr. Anuruddha Jayawardhana</p>
+            <p class="text-[10px] text-slate-400 leading-tight">Senior Manager &ndash; Business Development and Operations</p>
           </div>
         </div>
         <button id="sidebarToggleBtn" onclick="EximusApp.toggleSidebar()" class="hidden lg:flex p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors" title="Toggle Sidebar">
@@ -240,24 +246,6 @@
 
     <!-- Main Scrollable Content Area -->
     <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-
-      <!-- Global Data Import Preloaded Banner -->
-      <div id="importSummaryBanner" class="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-4 rounded-2xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border border-blue-800">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-blue-700/60 flex items-center justify-center flex-shrink-0 text-blue-200">
-            <i data-lucide="database" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <p class="text-xs uppercase font-extrabold tracking-wider text-blue-300">Live Enterprise Database Loaded</p>
-            <p id="importSummaryText" class="text-xs text-blue-100 mt-0.5 leading-relaxed">
-              Preloaded with <strong>247 master items</strong>, <strong>243 audit records</strong>, and <strong>16 storage locations</strong> from <strong>OFFICE ELECTRICAL INVENTORY (2026.07.01).xlsx</strong>. Zero fictional sample data used.
-            </p>
-          </div>
-        </div>
-        <button onclick="document.getElementById('importSummaryBanner').classList.add('hidden')" class="text-xs text-blue-300 hover:text-white px-2.5 py-1 rounded bg-blue-800/60 hover:bg-blue-800 transition-colors flex-shrink-0">
-          Dismiss
-        </button>
-      </div>
 
       <!-- ==================================================================
            SECTION 1: DASHBOARD
@@ -327,14 +315,43 @@
           </div>
         </div>
 
+        <!-- 3 Major Inventory Parts & 5 Stock Handling Points Quick Strip -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">3 Major Inventory Parts</h3>
+                <p class="text-xs text-slate-400">Company-wide inventory divided across 19 sub-categories</p>
+              </div>
+              <button onclick="EximusApp.navigate('categories')" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Explore All 19 &rarr;</button>
+            </div>
+            <div id="dashboardMajorPartsCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <!-- Populated by dashboard.js -->
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">5 Stock Handling Points</h3>
+                <p class="text-xs text-slate-400">Physical &amp; Virtual Centers across Warehouse, Head Office, Kelaniya, Branches &amp; Sites</p>
+              </div>
+              <button onclick="EximusApp.navigate('locations')" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Manage Centers &rarr;</button>
+            </div>
+            <div id="dashboardHandlingPointsList" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <!-- Populated by dashboard.js -->
+            </div>
+          </div>
+        </div>
+
         <!-- 4 Chart.js Analytics Visualizations -->
         <div class="charts-grid grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- Chart 1: Category Breakdown -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <div class="flex items-center justify-between mb-4">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">Category-wise Inventory Distribution</h3>
-                <p class="text-xs text-slate-400">Share of SKUs across Hand Tools, Materials, Power Equip & Switch Gears</p>
+                <h3 class="text-sm font-bold text-slate-900">Inventory Distribution by Major Part &amp; Category</h3>
+                <p class="text-xs text-slate-400">SKUs across Office &amp; Engineering, HR &amp; Admin, and Warehouse (Logicentrix)</p>
               </div>
               <span class="p-1.5 text-blue-600 bg-blue-50 rounded-lg"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
             </div>
@@ -498,24 +515,38 @@
           </div>
 
           <!-- Multi-Dropdown Filters Row -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-100">
-            <!-- Category Filter -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2.5 pt-2 border-t border-slate-100">
+            <!-- Major Part Filter -->
+            <select id="inventoryMajorPartFilter" class="form-select text-xs font-semibold text-blue-900 bg-blue-50/40">
+              <option value="">All 3 Major Parts</option>
+              <option value="OFFICE_ENGINEERING">1. Office &amp; Engineering</option>
+              <option value="HR_ADMIN">2. HR &amp; Administrative</option>
+              <option value="WAREHOUSE_LOGICENTRIX">3. Warehouse (Logicentrix)</option>
+            </select>
+
+            <!-- Sub-Category Filter -->
             <select id="inventoryCategoryFilter" class="form-select text-xs">
-              <option value="">All Categories</option>
-              <option value="HAND TOOLS">HAND TOOLS</option>
-              <option value="MATERIALS">MATERIALS</option>
-              <option value="POWER EQUIPMENT">POWER EQUIPMENT</option>
-              <option value="SWITCH GEARS">SWITCH GEARS</option>
+              <option value="">All 19 Sub-Categories</option>
+            </select>
+
+            <!-- Stock Handling Point Filter -->
+            <select id="inventoryHandlingPointFilter" class="form-select text-xs">
+              <option value="">All 5 Handling Points</option>
+              <option value="WAREHOUSE">Warehouse</option>
+              <option value="HEAD_OFFICE">Head Office</option>
+              <option value="KELANIYA_STORE">Kelaniya Store Room</option>
+              <option value="BRANCHES">Branches</option>
+              <option value="PROJECTS_SITES">Projects or Sites</option>
+            </select>
+
+            <!-- Center Filter -->
+            <select id="inventoryWarehouseFilter" class="form-select text-xs">
+              <option value="">All Centers</option>
             </select>
 
             <!-- Location Filter -->
             <select id="inventoryLocationFilter" class="form-select text-xs">
-              <option value="">All Locations</option>
-            </select>
-
-            <!-- Warehouse Filter -->
-            <select id="inventoryWarehouseFilter" class="form-select text-xs">
-              <option value="">All 5 Warehouses</option>
+              <option value="">All Storage Bins</option>
             </select>
 
             <!-- Condition Filter -->
@@ -537,19 +568,18 @@
               <option value="OUT_OF_STOCK">OUT OF STOCK</option>
             </select>
 
-            <!-- Stock Level Filter -->
-            <select id="inventoryStockLevelFilter" class="form-select text-xs">
-              <option value="">All Stock Levels</option>
-              <option value="in_stock">In Stock (> 0)</option>
-              <option value="low_stock">Low Stock (≤ Threshold)</option>
-              <option value="out_of_stock">Out of Stock (= 0)</option>
-            </select>
-
-            <!-- Reset Filters -->
-            <button id="inventoryClearFiltersBtn" onclick="EximusInventory.resetFilters()" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex items-center justify-center gap-1.5">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              Reset Filters
-            </button>
+            <!-- Stock Level & Reset -->
+            <div class="flex items-center gap-1.5">
+              <select id="inventoryStockLevelFilter" class="form-select text-xs flex-1">
+                <option value="">All Stock</option>
+                <option value="in_stock">In Stock (&gt; 0)</option>
+                <option value="low_stock">Low Stock</option>
+                <option value="out_of_stock">Out (= 0)</option>
+              </select>
+              <button id="inventoryClearFiltersBtn" onclick="EximusInventory.resetFilters()" class="p-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex-shrink-0" title="Reset Filters">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -577,12 +607,12 @@
                   <th onclick="EximusInventory.sort('category_no')" class="cursor-pointer select-none text-center w-12 hover:text-blue-600">No ↕</th>
                   <th onclick="EximusInventory.sort('item_code')" class="cursor-pointer select-none hover:text-blue-600">Code ↕</th>
                   <th onclick="EximusInventory.sort('item_name')" class="cursor-pointer select-none hover:text-blue-600 min-w-[200px]">Item Name ↕</th>
-                  <th onclick="EximusInventory.sort('category')" class="cursor-pointer select-none hover:text-blue-600">Category ↕</th>
+                  <th onclick="EximusInventory.sort('category')" class="cursor-pointer select-none hover:text-blue-600">Major Part / Sub-Category ↕</th>
                   <th>Description</th>
                   <th>Brand</th>
                   <th>Model</th>
                   <th>Technical Specs</th>
-                  <th onclick="EximusInventory.sort('location')" class="cursor-pointer select-none hover:text-blue-600 min-w-[160px]">Location ↕</th>
+                  <th onclick="EximusInventory.sort('location')" class="cursor-pointer select-none hover:text-blue-600 min-w-[175px]">Handling Center &amp; Bin ↕</th>
                   <th class="text-center">Unit</th>
                   <th onclick="EximusInventory.sort('quantity')" class="cursor-pointer select-none text-right hover:text-blue-600">Quantity ↕</th>
                   <th onclick="EximusInventory.sort('condition')" class="cursor-pointer select-none text-center hover:text-blue-600">Condition ↕</th>
@@ -605,21 +635,37 @@
       </section>
 
       <!-- ==================================================================
-           SECTION 3: INVENTORY CATEGORIES
+           SECTION 3: INVENTORY CATEGORIES (3 Major Parts & 19 Sub-Categories)
            ================================================================== -->
       <section id="section-categories" class="app-section space-y-6 hidden">
-        <div class="flex items-center justify-between">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Inventory Classification Categories</h3>
-            <p class="text-xs text-slate-400">All 4 verified company electrical categories from Master Sheet</p>
+            <h3 class="text-base font-bold text-slate-900">Inventory Classification — 3 Major Parts &amp; 19 Sub-Categories</h3>
+            <p class="text-xs text-slate-400">1. Office &amp; Engineering (10) &bull; 2. HR &amp; Administrative (7) &bull; 3. Warehouse / Logicentrix (2)</p>
           </div>
-          <button onclick="EximusCategories.openAddCategoryModal()" class="btn-primary text-xs font-semibold py-2 px-3.5">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            New Category
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="categoryMajorPartTabs" class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button onclick="EximusCategories.setMajorPartFilter('')" data-cat-tab="" class="cat-part-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-xs transition">
+                All Parts (19)
+              </button>
+              <button onclick="EximusCategories.setMajorPartFilter('OFFICE_ENGINEERING')" data-cat-tab="OFFICE_ENGINEERING" class="cat-part-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+                1. Office &amp; Engineering (10)
+              </button>
+              <button onclick="EximusCategories.setMajorPartFilter('HR_ADMIN')" data-cat-tab="HR_ADMIN" class="cat-part-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+                2. HR &amp; Admin (7)
+              </button>
+              <button onclick="EximusCategories.setMajorPartFilter('WAREHOUSE_LOGICENTRIX')" data-cat-tab="WAREHOUSE_LOGICENTRIX" class="cat-part-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+                3. Warehouse / Logicentrix (2)
+              </button>
+            </div>
+            <button onclick="EximusCategories.openAddCategoryModal()" class="btn-primary text-xs font-semibold py-2 px-3.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              New Sub-Category
+            </button>
+          </div>
         </div>
 
-        <div id="categoryCardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div id="categoryCardsContainer" class="space-y-8">
           <!-- Populated by categories.js -->
         </div>
       </section>
@@ -768,29 +814,74 @@
       </section>
 
       <!-- ==================================================================
-           SECTION 7: LOCATIONS (Worksheet 06)
+           SECTION 7: LOCATIONS (5 Stock Handling Points, Physical/Virtual Centers & Storage Containers)
            ================================================================== -->
       <section id="section-locations" class="app-section space-y-6 hidden">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <!-- Top Header & View Switcher -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Company Storage Locations</h3>
-            <p class="text-xs text-slate-400">All 16 verified container & box locations with photo support</p>
+            <h3 class="text-base font-bold text-slate-900">Stock Handling Points, Physical/Virtual Centers &amp; Storage Locations</h3>
+            <p class="text-xs text-slate-400">5 Main Stock Handling Points (Warehouse, Head Office, Kelaniya Store Room, Branches, Projects/Sites) &amp; Storage Bins</p>
           </div>
-          <div class="flex items-center gap-3 w-full sm:w-auto">
-            <div class="relative flex-1 sm:w-64">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input id="locationSearchInput" type="text" placeholder="Search locations..." class="form-input pl-9 pr-3 py-1.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+              <button id="locTabBtnHandlingPoints" onclick="EximusLocations.switchTab('points')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-xs transition flex items-center gap-1.5">
+                <i data-lucide="network" class="w-3.5 h-3.5"></i>
+                5 Stock Handling Points &amp; Centers
+              </button>
+              <button id="locTabBtnContainers" onclick="EximusLocations.switchTab('containers')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                <i data-lucide="boxes" class="w-3.5 h-3.5"></i>
+                Storage Bins &amp; Containers
+              </button>
             </div>
-            <button onclick="EximusLocations.openAddLocationModal()" class="btn-primary text-xs font-semibold py-2 px-3.5 flex-shrink-0">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              Add Location
-            </button>
           </div>
         </div>
 
-        <!-- Locations Cards Grid -->
-        <div id="locationsGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          <!-- Populated by locations.js -->
+        <!-- TAB 1: 5 STOCK HANDLING POINTS & PHYSICAL/VIRTUAL CENTERS -->
+        <div id="locationsHandlingPointsView" class="space-y-6">
+          <div class="bg-gradient-to-r from-slate-900 to-blue-950 text-white p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-blue-600/30 border border-blue-400/30 flex items-center justify-center flex-shrink-0 text-blue-300">
+                <i data-lucide="layers" class="w-5 h-5"></i>
+              </div>
+              <div class="text-xs">
+                <p class="font-bold text-white">5 Stock Handling Points Architecture</p>
+                <p class="text-slate-300 mt-0.5">Create unlimited <strong>Physical</strong> or <strong>Virtual</strong> Centers under Branches (by Branch Name) or Projects/Sites (by CR/BR Reference e.g. <code>CRN2500073P</code>, <code>CRN2500073V</code>, <code>BRN260001P</code>).</p>
+              </div>
+            </div>
+            <button onclick="EximusTransfers.openCreateCenterModal('PROJECTS_SITES')" class="btn-primary text-xs font-semibold py-2 px-3.5 flex-shrink-0">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              Create Physical / Virtual Center
+            </button>
+          </div>
+
+          <div id="handlingPointsGridContainer" class="space-y-6">
+            <!-- Populated by locations.js -->
+          </div>
+        </div>
+
+        <!-- TAB 2: STORAGE BINS & CONTAINERS -->
+        <div id="locationsContainersView" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">Storage Containers, Drawers, Bags &amp; Shelves</h4>
+              <p class="text-xs text-slate-400">Physical bins &amp; compartments with photo documentation linked to Handling Centers</p>
+            </div>
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+              <div class="relative flex-1 sm:w-64">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="locationSearchInput" type="text" placeholder="Search storage bins..." class="form-input pl-9 pr-3 py-1.5 text-xs">
+              </div>
+              <button onclick="EximusLocations.openAddLocationModal()" class="btn-primary text-xs font-semibold py-2 px-3.5 flex-shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Add Storage Bin
+              </button>
+            </div>
+          </div>
+
+          <div id="locationsGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Populated by locations.js -->
+          </div>
         </div>
       </section>
 
@@ -862,13 +953,13 @@
 
           <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Active Warehouses</span>
+              <span class="text-xs font-semibold text-slate-500">Active Centers</span>
               <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <i data-lucide="building-2" class="w-4 h-4"></i>
               </div>
             </div>
-            <div id="kpiTotalWarehouses" class="text-2xl font-black text-emerald-600 mt-2 font-mono">5</div>
-            <p class="text-[11px] text-slate-400 mt-0.5">Configured depots & sites</p>
+            <div id="kpiTotalWarehouses" class="text-2xl font-black text-emerald-600 mt-2 font-mono">4</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Across 5 Handling Points</p>
           </div>
 
           <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
@@ -903,11 +994,15 @@
             </button>
             <button id="tabBtnWarehouses" onclick="window.EximusTransfers.switchTab('warehouses')" class="px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition flex items-center gap-2">
               <i data-lucide="building-2" class="w-4 h-4"></i>
-              Manage 5 Warehouses
+              Stock Handling Centers (5 Points)
             </button>
           </div>
 
           <div class="flex items-center gap-2">
+            <button onclick="window.EximusTransfers.openCreateCenterModal()" class="btn-secondary text-xs font-semibold py-2 px-3 flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Add Center
+            </button>
             <button id="btnNewTransfer" onclick="window.EximusTransfers.openNewTransferModal()" class="btn-primary text-xs font-semibold py-2 px-3.5 flex items-center gap-1.5 shadow-sm">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               + New Stock Transfer
@@ -960,21 +1055,25 @@
           </div>
         </div>
 
-        <!-- VIEW 2: MANAGE 5 WAREHOUSES -->
+        <!-- VIEW 2: MANAGE STOCK HANDLING CENTERS -->
         <div id="warehousesListView" class="space-y-4 hidden">
-          <div class="p-4 bg-blue-50/80 border border-blue-200 rounded-2xl flex items-start sm:items-center justify-between gap-3 text-xs text-blue-900">
+          <div class="p-4 bg-blue-50/80 border border-blue-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-900">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center flex-shrink-0">
                 <i data-lucide="info" class="w-4 h-4"></i>
               </div>
               <div>
-                <p class="font-bold">5 Company Warehouses & Field Stores</p>
-                <p class="text-blue-700">You can customize names, codes, facility locations, and custodians for all 5 warehouses below. Stock levels update automatically when items are transferred.</p>
+                <p class="font-bold">5 Stock Handling Points — Physical &amp; Virtual Centers</p>
+                <p class="text-blue-700">Manage centers under Warehouse (Mattakkuliya, Kotahena), Head Office (Union Place), Kelaniya Store Room (Kelaniya), Branches, and Projects/Sites (CR/BR Refs).</p>
               </div>
             </div>
+            <button onclick="window.EximusTransfers.openCreateCenterModal()" class="btn-primary text-xs font-semibold py-2 px-3 flex-shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              New Physical / Virtual Center
+            </button>
           </div>
 
-          <!-- 5 Warehouse Cards Grid -->
+          <!-- Stock Handling Center Cards Grid -->
           <div id="warehouseCardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <!-- Populated by transfers.js -->
           </div>
@@ -987,26 +1086,30 @@
       <section id="section-reports" class="app-section space-y-4 hidden">
         <!-- Report Controls Toolbar -->
         <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 flex-1">
             <select id="reportTypeSelect" class="form-select text-xs font-semibold text-blue-900 bg-blue-50/50">
               <option value="complete_inventory">1. Complete Inventory Report</option>
-              <option value="category_breakdown">2. Category-wise Breakdown</option>
-              <option value="location_breakdown">3. Location-wise Breakdown</option>
-              <option value="available_stock">4. Available In-Stock Report</option>
-              <option value="issued_items">5. Active Issued Items</option>
-              <option value="return_history">6. Return History Report</option>
-              <option value="permanent_issues">7. Permanent Issues Report</option>
-              <option value="purchase_history">8. Purchase History Report</option>
-              <option value="low_stock">9. Low Stock & Reorder Alert</option>
-              <option value="condition_report">10. Condition & Usability Report</option>
+              <option value="category_breakdown">2. Category-wise Breakdown (19 Sub-Categories)</option>
+              <option value="handling_point_breakdown">3. Stock Handling Points &amp; Centers Report</option>
+              <option value="location_breakdown">4. Storage Bin / Location Breakdown</option>
+              <option value="available_stock">5. Available In-Stock Report</option>
+              <option value="issued_items">6. Active Issued Items</option>
+              <option value="return_history">7. Return History Report</option>
+              <option value="permanent_issues">8. Permanent Issues Report</option>
+              <option value="purchase_history">9. Purchase History Report</option>
+              <option value="low_stock">10. Low Stock &amp; Reorder Alert</option>
+              <option value="condition_report">11. Condition &amp; Usability Report</option>
+            </select>
+
+            <select id="reportMajorPartFilter" class="form-select text-xs">
+              <option value="">All 3 Major Parts</option>
+              <option value="OFFICE_ENGINEERING">1. Office &amp; Engineering</option>
+              <option value="HR_ADMIN">2. HR &amp; Administrative</option>
+              <option value="WAREHOUSE_LOGICENTRIX">3. Warehouse (Logicentrix)</option>
             </select>
 
             <select id="reportCategoryFilter" class="form-select text-xs">
-              <option value="">All Categories</option>
-              <option value="HAND TOOLS">HAND TOOLS</option>
-              <option value="MATERIALS">MATERIALS</option>
-              <option value="POWER EQUIPMENT">POWER EQUIPMENT</option>
-              <option value="SWITCH GEARS">SWITCH GEARS</option>
+              <option value="">All 19 Sub-Categories</option>
             </select>
 
             <select id="reportLocationFilter" class="form-select text-xs">
@@ -1193,20 +1296,24 @@
 
             <div class="space-y-2 text-xs">
               <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-500">ERP System Module:</span>
+                <span class="font-bold text-slate-800">EPE-INVENTORY (Procurement Management)</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-500">Taxonomy Structure:</span>
+                <span class="font-bold text-slate-800">3 Major Parts &bull; 19 Sub-Categories</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-500">Stock Handling Points:</span>
+                <span class="font-bold text-slate-800">5 Points (Physical &amp; Virtual Centers)</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
                 <span class="text-slate-500">Source Workbook:</span>
                 <span class="font-bold text-slate-800">OFFICE ELECTRICAL INVENTORY (2026.07.01).xlsx</span>
               </div>
               <div class="flex justify-between py-2 border-b border-slate-100">
-                <span class="text-slate-500">Total Preloaded Items:</span>
-                <span class="font-bold text-slate-800">247 Master Records</span>
-              </div>
-              <div class="flex justify-between py-2 border-b border-slate-100">
-                <span class="text-slate-500">Locations Indexed:</span>
-                <span class="font-bold text-slate-800">16 Containers / Boxes</span>
-              </div>
-              <div class="flex justify-between py-2 border-b border-slate-100">
                 <span class="text-slate-500">Storage Engine:</span>
-                <span class="font-mono font-bold text-blue-600">IndexedDB (EximusInventoryDB v2)</span>
+                <span class="font-mono font-bold text-blue-600">IndexedDB (EximusInventoryDB v3)</span>
               </div>
             </div>
 
@@ -1238,26 +1345,50 @@
       <form id="itemForm" onsubmit="EximusInventory.handleSaveItem(event)" class="space-y-4">
         <input type="hidden" id="itemFormId">
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-1">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Item Name *</label>
-            <input id="itemFormName" type="text" required class="form-input text-xs" placeholder="e.g. Screw Nails, MC4 Connector">
+            <input id="itemFormName" type="text" required class="form-input text-xs" placeholder="e.g. Office Chair, MC4 Connector">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
-            <select id="itemFormCategory" required class="form-select text-xs">
-              <option value="MATERIALS">MATERIALS</option>
-              <option value="HAND TOOLS">HAND TOOLS</option>
-              <option value="POWER EQUIPMENT">POWER EQUIPMENT</option>
-              <option value="SWITCH GEARS">SWITCH GEARS</option>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Major Inventory Part *</label>
+            <select id="itemFormMajorCategory" required class="form-select text-xs font-semibold text-blue-900 bg-blue-50/40">
+              <option value="OFFICE_ENGINEERING">1. Office &amp; Engineering</option>
+              <option value="HR_ADMIN">2. HR &amp; Administrative</option>
+              <option value="WAREHOUSE_LOGICENTRIX">3. Warehouse (Logicentrix)</option>
             </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Sub-Category *</label>
+            <select id="itemFormCategory" required class="form-select text-xs"></select>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Stock Handling Point *</label>
+            <select id="itemFormHandlingPoint" required class="form-select text-xs">
+              <option value="WAREHOUSE">Warehouse</option>
+              <option value="HEAD_OFFICE">Head Office</option>
+              <option value="KELANIYA_STORE">Kelaniya Store Room</option>
+              <option value="BRANCHES">Branches</option>
+              <option value="PROJECTS_SITES">Projects or Sites</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Center (Physical / Virtual) *</label>
+            <select id="itemFormCenterId" required class="form-select text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Storage Bin / Sub-Location</label>
+            <select id="itemFormLocation" class="form-select text-xs"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Item Code</label>
-            <input id="itemFormCode" type="text" class="form-input text-xs font-mono" placeholder="ELE-00A">
+            <input id="itemFormCode" type="text" class="form-input text-xs font-mono" placeholder="EPE-001">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Stock Quantity *</label>
@@ -1265,14 +1396,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Unit of Measure *</label>
-            <input id="itemFormUnit" type="text" required class="form-input text-xs" placeholder="Pcs, Nos, Set, Roll, Pair, m">
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Storage Location *</label>
-            <select id="itemFormLocation" required class="form-select text-xs"></select>
+            <input id="itemFormUnit" type="text" required class="form-input text-xs" placeholder="Pcs, Nos, Set, Box, m">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Condition *</label>
@@ -1680,8 +1804,17 @@
 
       <form id="addCategoryForm" onsubmit="EximusCategories.handleSaveCategory(event)" class="space-y-4 text-xs">
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Category Name *</label>
-          <input id="catFormName" type="text" required class="form-input font-bold uppercase" placeholder="e.g. SOLAR MODULES">
+          <label class="block font-semibold text-slate-700 mb-1">Major Inventory Part *</label>
+          <select id="catFormMajorCategory" required class="form-select font-semibold">
+            <option value="OFFICE_ENGINEERING">1. Office &amp; Engineering Stuff</option>
+            <option value="HR_ADMIN">2. Human Resource &amp; Administrative Stuff</option>
+            <option value="WAREHOUSE_LOGICENTRIX">3. Warehouse Stuff (Logicentrix)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Sub-Category Name *</label>
+          <input id="catFormName" type="text" required class="form-input font-bold" placeholder="e.g. Solar Panels">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -1898,7 +2031,7 @@
     </div>
   </div>
 
-  <!-- 17. Edit / Rename Warehouse Modal -->
+  <!-- 17. Create / Edit Stock Handling Center Modal (Physical or Virtual) -->
   <div id="editWarehouseModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
     <div class="modal-card max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
@@ -1907,8 +2040,8 @@
             <i data-lucide="building-2" class="w-4 h-4"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold text-slate-900">Edit / Rename Warehouse</h3>
-            <p class="text-xs text-slate-500">Update warehouse name, location, manager, and contact</p>
+            <h3 id="centerModalTitle" class="text-base font-bold text-slate-900">Create / Edit Stock Handling Center</h3>
+            <p id="centerModalSubtitle" class="text-xs text-slate-500">Configure Physical or Virtual Center under a Stock Handling Point</p>
           </div>
         </div>
         <button onclick="window.EximusTransfers.closeEditWarehouseModal()" class="text-slate-400 hover:text-slate-600">
@@ -1919,26 +2052,48 @@
       <form id="formEditWarehouse" onsubmit="window.EximusTransfers.handleWarehouseSubmit(event)" class="space-y-4">
         <input type="hidden" id="editWhId">
 
-        <div class="grid grid-cols-3 gap-3">
-          <div class="col-span-1">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Code</label>
-            <input id="editWhCode" type="text" required class="form-input text-xs font-mono font-bold" placeholder="WH-01">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Stock Handling Point *</label>
+            <select id="editWhHandlingPoint" required onchange="window.EximusTransfers.onCenterHandlingPointChange()" class="form-select text-xs font-semibold">
+              <option value="WAREHOUSE">1. Warehouse</option>
+              <option value="HEAD_OFFICE">2. Head Office</option>
+              <option value="KELANIYA_STORE">3. Kelaniya Store Room</option>
+              <option value="BRANCHES">4. Branches</option>
+              <option value="PROJECTS_SITES">5. Projects or Sites</option>
+            </select>
           </div>
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Warehouse Name *</label>
-            <input id="editWhName" type="text" required class="form-input text-xs font-bold text-blue-900" placeholder="e.g. Site A Storage Depot">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Center Mode *</label>
+            <select id="editWhCenterType" required class="form-select text-xs font-semibold">
+              <option value="PHYSICAL">Physical Center</option>
+              <option value="VIRTUAL">Virtual Center</option>
+            </select>
           </div>
         </div>
 
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-1">
+            <label id="editWhCodeLabel" class="block text-xs font-semibold text-slate-700 mb-1">Ref / Code *</label>
+            <input id="editWhCode" type="text" required class="form-input text-xs font-mono font-bold uppercase" placeholder="CRN2500073P">
+          </div>
+          <div class="col-span-2">
+            <label id="editWhNameLabel" class="block text-xs font-semibold text-slate-700 mb-1">Center / Branch Name *</label>
+            <input id="editWhName" type="text" required class="form-input text-xs font-bold text-blue-900" placeholder="e.g. Mattakkuliya, Union Place, CRN2500073P">
+          </div>
+        </div>
+        <p id="editWhHint" class="text-[11px] text-slate-500 -mt-2"></p>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Facility Type</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Facility Classification</label>
             <select id="editWhType" class="form-select text-xs">
+              <option value="Physical Center">Physical Center</option>
+              <option value="Virtual Center">Virtual Center</option>
               <option value="Central Hub">Central Hub</option>
-              <option value="Site Store">Site Store</option>
-              <option value="Staging Yard">Staging Yard</option>
-              <option value="Workshop">Technical Workshop</option>
-              <option value="Field Depot">Field Depot</option>
+              <option value="Branch Store">Branch Store</option>
+              <option value="Project Site Store">Project / Site Store</option>
+              <option value="Logicentrix Warehouse">Logicentrix Warehouse</option>
             </select>
           </div>
           <div>
@@ -1950,7 +2105,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Physical Location / Address</label>
-            <input id="editWhLocation" type="text" class="form-input text-xs" placeholder="e.g. Project Site Alpha, Colombo">
+            <input id="editWhLocation" type="text" class="form-input text-xs" placeholder="e.g. Union Place, Colombo 02">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Phone</label>
@@ -1960,14 +2115,14 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Description / Notes</label>
-          <textarea id="editWhDescription" rows="2" class="form-input text-xs" placeholder="Description of items stored, security details, etc."></textarea>
+          <textarea id="editWhDescription" rows="2" class="form-input text-xs" placeholder="Center scope, CR/BR project details, or warehouse notes..."></textarea>
         </div>
 
         <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
           <button type="button" onclick="window.EximusTransfers.closeEditWarehouseModal()" class="btn-secondary text-xs">Cancel</button>
           <button type="submit" class="btn-primary text-xs font-semibold flex items-center gap-1.5">
             <i data-lucide="save" class="w-4 h-4"></i>
-            Save Warehouse Details
+            Save Stock Handling Center
           </button>
         </div>
       </form>
