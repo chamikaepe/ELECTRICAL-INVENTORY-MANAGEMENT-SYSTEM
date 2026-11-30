@@ -2,7 +2,7 @@
 // storage.js - IndexedDB & LocalStorage Enterprise Data Engine
 
 const DB_NAME = "EximusInventoryDB";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 class StorageEngine {
   constructor() {
@@ -101,7 +101,7 @@ class StorageEngine {
           whStore.createIndex("name", "name", { unique: false });
         }
 
-        // 12. Inter-Warehouse Transfers
+        // 12. Inter-Warehouse / Goods Transfers (GTN)
         if (!db.objectStoreNames.contains("warehouse_transfers")) {
           const trfStore = db.createObjectStore("warehouse_transfers", { keyPath: "id" });
           trfStore.createIndex("transfer_no", "transfer_no", { unique: false });
@@ -109,6 +109,15 @@ class StorageEngine {
           trfStore.createIndex("to_warehouse_id", "to_warehouse_id", { unique: false });
           trfStore.createIndex("item_id", "item_id", { unique: false });
           trfStore.createIndex("date", "date", { unique: false });
+        }
+
+        // 13. Procurement Management Documents (MRF, DN, GDN, GRN, GRT, BOM)
+        if (!db.objectStoreNames.contains("procurement_docs")) {
+          const procStore = db.createObjectStore("procurement_docs", { keyPath: "id" });
+          procStore.createIndex("doc_type", "doc_type", { unique: false });
+          procStore.createIndex("doc_no", "doc_no", { unique: false });
+          procStore.createIndex("date", "date", { unique: false });
+          procStore.createIndex("status", "status", { unique: false });
         }
       };
 
@@ -124,6 +133,7 @@ class StorageEngine {
           } else {
             console.log(`Database loaded with ${itemCount} master items.`);
             await this.migrateToV2Schema();
+            await this.migrateToV3Procurement();
           }
         } catch (initErr) {
           console.warn("Storage init non-fatal warning:", initErr);
@@ -222,6 +232,13 @@ class StorageEngine {
         }
       }
 
+      // Seed procurement docs
+      if (data.procurement_docs && data.procurement_docs.length) {
+        for (const doc of data.procurement_docs) {
+          await this.put("procurement_docs", doc);
+        }
+      }
+
       // Save initial system info
       await this.put("app_settings", {
         key: "system_info",
@@ -240,7 +257,7 @@ class StorageEngine {
 
       await this.put("app_settings", {
         key: "schema_version",
-        value: "2.0.0"
+        value: "3.0.0"
       });
 
       console.log("Seeding complete successfully.");
@@ -345,6 +362,73 @@ class StorageEngine {
     console.log("Migration to EPE-INVENTORY v2.0 complete.");
   }
 
+  // Migrate GTN reference numbers & Procurement Management store to v3.0
+  async migrateToV3Procurement() {
+    const procFlag = await this.getById("app_settings", "procurement_schema_version");
+    if (procFlag && procFlag.value === "3.0.0") return;
+
+    const transfers = await this.getAll("warehouse_transfers");
+    for (const trf of transfers) {
+      if (trf.transfer_no && trf.transfer_no.startsWith("TRF-")) {
+        const d = trf.date || "2026-07-15";
+        trf.transfer_no = this.buildDatedDocNo("EPEGTN", d, [trf.transfer_no]);
+        await this.put("warehouse_transfers", trf);
+      }
+    }
+
+    await this.put("app_settings", {
+      key: "procurement_schema_version",
+      value: "3.0.0"
+    });
+  }
+
+  // Build EPE dated document reference: <PREFIX>(yy)(mm)(dd)-Sq
+  buildDatedDocNo(prefix, dateStr, existingNumbers = []) {
+    const cleanDate = dateStr && /^\d{4}-\d{2}-\d{2}/.test(dateStr) ? dateStr.slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const [yyyy, mm, dd] = cleanDate.split("-");
+    const yy = yyyy.slice(-2);
+    const base = `${prefix}${yy}${mm}${dd}-`;
+
+    let maxSeq = 0;
+    existingNumbers.forEach((num) => {
+      if (typeof num === "string" && num.startsWith(base)) {
+        const tail = parseInt(num.slice(base.length), 10);
+        if (!isNaN(tail) && tail > maxSeq) maxSeq = tail;
+      }
+    });
+
+    return `${base}${String(maxSeq + 1).padStart(2, "0")}`;
+  }
+
+  // Generate next reference number for any of the 7 Procurement Management document types
+  async generateProcurementRefNo(docType, dateStr, customerRef5 = "") {
+    const cleanDate = dateStr && /^\d{4}-\d{2}-\d{2}/.test(dateStr) ? dateStr.slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const yy = cleanDate.slice(2, 4);
+
+    if (docType === "BOM") {
+      const digits = String(customerRef5 || "").replace(/\D/g, "").slice(0, 5);
+      const padded = (digits || "00001").padStart(5, "0");
+      return `CRN${yy}${padded}-BOM`;
+    }
+
+    if (docType === "GTN") {
+      const transfers = await this.getAll("warehouse_transfers");
+      return this.buildDatedDocNo("EPEGTN", cleanDate, transfers.map((t) => t.transfer_no));
+    }
+
+    const prefixMap = {
+      MRF: "EPEMRF",
+      DN: "EPEDN",
+      GDN: "EPEGDN",
+      GRN: "EPEGRN",
+      GRT: "EPEGRT"
+    };
+    const prefix = prefixMap[docType] || `EPE${docType}`;
+    const docs = await this.getAll("procurement_docs");
+    const sameTypeNos = docs.filter((d) => d.doc_type === docType).map((d) => d.doc_no);
+    return this.buildDatedDocNo(prefix, cleanDate, sameTypeNos);
+  }
+
   // Fallback to LocalStorage if IndexedDB unavailable
   fallbackToLocalStorage() {
     this.useLocalStorage = true;
@@ -360,6 +444,7 @@ class StorageEngine {
       localStorage.setItem("eximus_record_2026_07_01", JSON.stringify(d.record_2026_07_01 || []));
       localStorage.setItem("eximus_warehouses", JSON.stringify(d.warehouses || []));
       localStorage.setItem("eximus_warehouse_transfers", JSON.stringify(d.warehouse_transfers || []));
+      localStorage.setItem("eximus_procurement_docs", JSON.stringify(d.procurement_docs || []));
     }
   }
 
@@ -641,15 +726,15 @@ class StorageEngine {
     // Save updated item
     await this.put("master_items", item);
 
-    // 4. Create Transfer Record
-    const transferCount = await this.count("warehouse_transfers");
-    const trfId = "TRF-" + Date.now();
-    const trfNumber = `TRF-${new Date().getFullYear()}-${String(transferCount + 1).padStart(3, "0")}`;
+    // 4. Create Goods Transfer Record (EPEGTN(yy)(mm)(dd)-Sq)
+    const trfDate = date || new Date().toISOString().split("T")[0];
+    const trfId = "GTN-" + Date.now();
+    const trfNumber = await this.generateProcurementRefNo("GTN", trfDate);
 
     const transferRecord = {
       id: trfId,
       transfer_no: trfNumber,
-      date: date || new Date().toISOString().split("T")[0],
+      date: trfDate,
       created_at: new Date().toISOString(),
       from_warehouse_id,
       from_warehouse_name: fromWh.name,
@@ -700,6 +785,7 @@ class StorageEngine {
       },
       warehouses: await this.getAll("warehouses"),
       warehouse_transfers: await this.getAll("warehouse_transfers"),
+      procurement_docs: await this.getAll("procurement_docs"),
       categories: await this.getAll("categories"),
       locations: await this.getAll("locations"),
       master_items: await this.getAll("master_items"),
@@ -727,6 +813,7 @@ class StorageEngine {
       await this.clear("locations");
       await this.clear("warehouses");
       await this.clear("warehouse_transfers");
+      await this.clear("procurement_docs");
       await this.clear("issued_items");
       await this.clear("permanent_returnable");
       await this.clear("new_purchases");
@@ -743,6 +830,11 @@ class StorageEngine {
     // Insert warehouse transfers
     if (jsonData.warehouse_transfers) {
       for (const trf of jsonData.warehouse_transfers) await this.put("warehouse_transfers", trf);
+    }
+
+    // Insert procurement docs
+    if (jsonData.procurement_docs) {
+      for (const doc of jsonData.procurement_docs) await this.put("procurement_docs", doc);
     }
 
     // Insert categories
@@ -818,6 +910,7 @@ class StorageEngine {
     await this.clear("locations");
     await this.clear("warehouses");
     await this.clear("warehouse_transfers");
+    await this.clear("procurement_docs");
     await this.clear("issued_items");
     await this.clear("permanent_returnable");
     await this.clear("new_purchases");
