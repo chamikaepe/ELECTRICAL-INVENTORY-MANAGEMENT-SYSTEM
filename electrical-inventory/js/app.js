@@ -52,9 +52,14 @@ class AppController {
     // 4. Check & render stock movements when navigated
     try {
       await this.loadMovements();
+      await this.updateSidebarBadges();
     } catch (e) {
       console.warn("Load movements warning:", e);
     }
+
+    window.addEventListener("eximus:storage_changed", () => {
+      this.updateSidebarBadges();
+    });
 
     // 5. Create initial icons
     if (window.lucide) {
@@ -112,22 +117,22 @@ class AppController {
     // Update header title
     const headerTitle = document.getElementById("headerSectionTitle");
     const titles = {
-      dashboard: "Executive Dashboard",
-      "master-inventory": "Master Inventory Database",
-      categories: "Inventory Categories",
-      "issued-items": "Issued & Loaned Items",
-      "permanent-returnable": "Permanent & Returnable Items",
-      "new-purchases": "Procurement & Purchases",
-      locations: "Storage Locations",
-      transfers: "Warehouses & Stock Transfers",
-      "stock-movements": "Stock Movement Audit Ledger",
-      reports: "Reports & Analytics",
-      "import-export": "Excel & Data Exchange",
-      settings: "System Settings & Backup"
+      dashboard: "EPE-INVENTORY — Executive Dashboard",
+      "master-inventory": "Master File Database",
+      categories: "Inventory Categories (3 Major Parts)",
+      "issued-items": "Procurement • Issued & Loaned Items",
+      "permanent-returnable": "Procurement • Permanent & Returnable",
+      "new-purchases": "Procurement • New Purchases",
+      locations: "Locations & 5 Stock Handling Points",
+      transfers: "Procurement • Stock Transfers & Centers",
+      "stock-movements": "Procurement • Stock Movement Audit",
+      reports: "Report and Analytics",
+      "import-export": "Import/Export Excel Sheet",
+      settings: "Settings and Backup"
     };
 
     if (headerTitle) {
-      headerTitle.textContent = titles[sectionId] || "EXIMIUS Inventory";
+      headerTitle.textContent = titles[sectionId] || "EPE-INVENTORY";
     }
 
     // Specific on-navigate refreshes
@@ -139,6 +144,8 @@ class AppController {
       EximusDashboard.refresh();
     } else if (sectionId === "master-inventory") {
       EximusInventory.loadData();
+    } else if (sectionId === "categories") {
+      EximusCategories.loadCategories();
     } else if (sectionId === "locations") {
       EximusLocations.loadLocations();
     } else if (sectionId === "reports") {
@@ -147,6 +154,24 @@ class AppController {
 
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (window.lucide) lucide.createIcons();
+  }
+
+  async updateSidebarBadges() {
+    try {
+      const [items, cats, centers] = await Promise.all([
+        EximusStorage.getAll("master_items"),
+        EximusStorage.getAll("categories"),
+        EximusStorage.getWarehouses()
+      ]);
+      const masterBadge = document.getElementById("navBadgeMasterCount");
+      const catBadge = document.getElementById("navBadgeCategoryCount");
+      const locBadge = document.getElementById("navBadgeLocationCount");
+      const ctrBadge = document.getElementById("navBadgeCentersCount");
+      if (masterBadge) masterBadge.textContent = items.length;
+      if (catBadge) catBadge.textContent = cats.length;
+      if (locBadge) locBadge.textContent = window.EPE_CONFIG?.HANDLING_POINTS?.length || 5;
+      if (ctrBadge) ctrBadge.textContent = centers.length;
+    } catch (e) { }
   }
 
   // Sidebar toggle
@@ -491,61 +516,8 @@ class AppController {
     // ==========================================
 
     setupSettingsView() {
-      // JSON Backup download
-      const jsonBackupBtn = document.getElementById("settingsExportJsonBtn");
-      if (jsonBackupBtn) {
-        jsonBackupBtn.addEventListener("click", async () => {
-          const backup = await EximusStorage.exportFullJSON();
-          const jsonStr = JSON.stringify(backup, null, 2);
-          const blob = new Blob([jsonStr], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = `EXIMUS_Inventory_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-          link.click();
-          URL.revokeObjectURL(url);
-          EximusUtils.showToast("Backup Created", "Saved full JSON snapshot of all inventory and images.", "success");
-        });
-      }
-
-      // JSON Restore
-      const jsonRestoreInput = document.getElementById("settingsRestoreJsonInput");
-      if (jsonRestoreInput) {
-        jsonRestoreInput.addEventListener("change", (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-
-          const reader = new FileReader();
-          reader.onload = async (event) => {
-            try {
-              const parsed = JSON.parse(event.target.result);
-              const confirmed = await EximusUtils.confirm({
-                title: "Restore JSON Database",
-                message: `This will replace your current inventory with ${parsed.master_items ? parsed.master_items.length : 0} items from the backup file. Proceed?`,
-                confirmText: "Yes, Restore Backup",
-                cancelText: "Cancel",
-                variant: "warning"
-              });
-
-              if (!confirmed) return;
-
-              await EximusStorage.restoreFullJSON(parsed, "replace");
-              EximusUtils.showToast("Restoration Complete", "Successfully restored database from JSON.", "success");
-              this.navigate("dashboard");
-            } catch (err) {
-              EximusUtils.showToast("Restore Error", "Invalid JSON file: " + err.message, "error");
-            }
-          };
-          reader.readAsText(file);
-        });
-      }
-
-      // Factory Reset
-      const resetBtn = document.getElementById("settingsFactoryResetBtn");
-      if (resetBtn) {
-          resetBtn.addEventListener("click", () => this.triggerFactoryReset());
-        }
-  }
+      // Handlers are bound via inline onclick/onchange attributes in index.html
+    }
 
   // Backup Export helper
   async exportJsonBackup() {
@@ -556,7 +528,7 @@ class AppController {
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
           link.href = url;
-          link.download = `EXIMUS_Inventory_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+          link.download = `EPE_INVENTORY_Backup_${new Date().toISOString().slice(0, 10)}.json`;
           link.click();
           URL.revokeObjectURL(url);
           EximusUtils.showToast("Backup Created", "Downloaded full system JSON snapshot.", "success");
