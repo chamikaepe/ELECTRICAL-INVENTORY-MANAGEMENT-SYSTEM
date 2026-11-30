@@ -212,6 +212,9 @@ const EximusTransactions = {
 
       // Controlled stock deduction
       masterItem.quantity -= qty;
+      const primaryCenter = masterItem.center_id || masterItem.warehouse_id || "CTR-HO-UP";
+      if (!masterItem.warehouse_stock) masterItem.warehouse_stock = { [primaryCenter]: masterItem.quantity + qty };
+      masterItem.warehouse_stock[primaryCenter] = Math.max(0, Number(masterItem.warehouse_stock[primaryCenter] || 0) - qty);
       if (masterItem.quantity === 0) masterItem.status = "OUT_OF_STOCK";
       await EximusStorage.put("master_items", masterItem);
 
@@ -310,6 +313,9 @@ const EximusTransactions = {
 
       if (master) {
         master.quantity += returnQty;
+        const primaryCenter = master.center_id || master.warehouse_id || "CTR-HO-UP";
+        if (!master.warehouse_stock) master.warehouse_stock = { [primaryCenter]: master.quantity - returnQty };
+        master.warehouse_stock[primaryCenter] = Number(master.warehouse_stock[primaryCenter] || 0) + returnQty;
         if (master.status === "OUT_OF_STOCK" && master.quantity > 0) {
           master.status = "AVAILABLE";
         }
@@ -436,6 +442,9 @@ const EximusTransactions = {
         }
 
         masterItem.quantity -= qty;
+        const primaryCenter = masterItem.center_id || masterItem.warehouse_id || "CTR-HO-UP";
+        if (!masterItem.warehouse_stock) masterItem.warehouse_stock = { [primaryCenter]: masterItem.quantity + qty };
+        masterItem.warehouse_stock[primaryCenter] = Math.max(0, Number(masterItem.warehouse_stock[primaryCenter] || 0) - qty);
         if (masterItem.quantity === 0) masterItem.status = "OUT_OF_STOCK";
         await EximusStorage.put("master_items", masterItem);
 
@@ -618,21 +627,30 @@ const EximusTransactions = {
 
           if (masterItem) {
             masterItem.quantity += qty;
+            const primaryCenter = masterItem.center_id || masterItem.warehouse_id || "CTR-HO-UP";
+            if (!masterItem.warehouse_stock) masterItem.warehouse_stock = { [primaryCenter]: masterItem.quantity - qty };
+            masterItem.warehouse_stock[primaryCenter] = Number(masterItem.warehouse_stock[primaryCenter] || 0) + qty;
             if (masterItem.status === "OUT_OF_STOCK") masterItem.status = "AVAILABLE";
             await EximusStorage.put("master_items", masterItem);
           } else {
             // Create new master item
-            const newItemId = EximusUtils.generateId("MAT");
+            const newItemId = EximusUtils.generateId("EPE");
             masterItem = {
               id: newItemId,
-              category: "MATERIALS",
-              item_code: "ELE-" + Math.floor(100 + Math.random() * 900),
+              major_category: "OFFICE_ENGINEERING",
+              category: "Engineering Materials",
+              handling_point: "HEAD_OFFICE",
+              center_id: "CTR-HO-UP",
+              center_name: "Union Place",
+              warehouse_id: "CTR-HO-UP",
+              warehouse_stock: { "CTR-HO-UP": qty },
+              item_code: "EPE-" + Math.floor(100 + Math.random() * 900),
               item_name: finalItemName,
               description: desc || "New purchased item",
               brand_name: "",
               model: "",
               item_specs: "-",
-              location: location || "Office Electrical Storage",
+              location: location || "General Store",
               unit,
               quantity: qty,
               condition: "NEW",
