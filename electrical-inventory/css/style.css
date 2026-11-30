@@ -24,9 +24,9 @@
   --text-muted: #64748b;
   --text-subtle: #94a3b8;
 
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-light: #eff6ff;
+  --primary: #166534;
+  --primary-hover: #14532d;
+  --primary-light: #f0fdf4;
 
   --success: #10b981;
   --warning: #f59e0b;
@@ -265,7 +265,7 @@ body {
 
 .btn-primary:hover {
   background-color: var(--primary-hover);
-  box-shadow: 0 1px 2px 0 rgb(37 99 235 / 0.2);
+  box-shadow: 0 1px 2px 0 rgb(22 101 52 / 0.25);
 }
 
 .btn-secondary {
