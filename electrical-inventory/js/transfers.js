@@ -69,18 +69,6 @@ class TransfersManager {
       });
     }
 
-    // Form submission for New Transfer Modal
-    const formNewTransfer = document.getElementById("formNewTransfer");
-    if (formNewTransfer) {
-      formNewTransfer.addEventListener("submit", (e) => this.handleNewTransferSubmit(e));
-    }
-
-    // Form submission for Edit/Rename Warehouse Modal
-    const formEditWarehouse = document.getElementById("formEditWarehouse");
-    if (formEditWarehouse) {
-      formEditWarehouse.addEventListener("submit", (e) => this.handleWarehouseSubmit(e));
-    }
-
     // Interactive updates in Transfer Modal (source warehouse change -> populate items)
     const selectFromWh = document.getElementById("transferFromWarehouse");
     if (selectFromWh) {
@@ -119,19 +107,19 @@ class TransfersManager {
       if (viewTransfers) viewTransfers.classList.remove("hidden");
       if (viewWarehouses) viewWarehouses.classList.add("hidden");
       if (tabTransfers) {
-        tabTransfers.className = "px-4 py-2 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 bg-white transition";
+        tabTransfers.className = "px-4 py-2 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 bg-white transition flex items-center gap-2";
       }
       if (tabWarehouses) {
-        tabWarehouses.className = "px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition";
+        tabWarehouses.className = "px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition flex items-center gap-2";
       }
     } else {
       if (viewTransfers) viewTransfers.classList.add("hidden");
       if (viewWarehouses) viewWarehouses.classList.remove("hidden");
       if (tabTransfers) {
-        tabTransfers.className = "px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition";
+        tabTransfers.className = "px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition flex items-center gap-2";
       }
       if (tabWarehouses) {
-        tabWarehouses.className = "px-4 py-2 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 bg-white transition";
+        tabWarehouses.className = "px-4 py-2 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 bg-white transition flex items-center gap-2";
       }
     }
     if (window.lucide) lucide.createIcons();
@@ -158,21 +146,28 @@ class TransfersManager {
     if (elLatestTransfer) elLatestTransfer.textContent = latestDate;
   }
 
+  formatCenterOption(w) {
+    const hpMeta = window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getHandlingPointMeta(w.handling_point) : null;
+    const hpLabel = hpMeta ? hpMeta.name : (w.handling_point || "Center");
+    const mode = w.center_type === "VIRTUAL" ? "Virtual" : "Physical";
+    return `${w.name} [${hpLabel} • ${mode} • ${w.ref_number || w.code || w.id}]`;
+  }
+
   populateFilterDropdowns() {
     const filterFrom = document.getElementById("transferFilterFrom");
     const filterTo = document.getElementById("transferFilterTo");
 
     if (filterFrom) {
       const current = filterFrom.value;
-      filterFrom.innerHTML = `<option value="">All Source Warehouses</option>` +
-        this.warehouses.map(w => `<option value="${w.id}">${w.name} (${w.code})</option>`).join("");
+      filterFrom.innerHTML = `<option value="">All Source Centers</option>` +
+        this.warehouses.map(w => `<option value="${w.id}">${EximusUtils.escapeHTML(this.formatCenterOption(w))}</option>`).join("");
       filterFrom.value = current;
     }
 
     if (filterTo) {
       const current = filterTo.value;
-      filterTo.innerHTML = `<option value="">All Destination Warehouses</option>` +
-        this.warehouses.map(w => `<option value="${w.id}">${w.name} (${w.code})</option>`).join("");
+      filterTo.innerHTML = `<option value="">All Destination Centers</option>` +
+        this.warehouses.map(w => `<option value="${w.id}">${EximusUtils.escapeHTML(this.formatCenterOption(w))}</option>`).join("");
       filterTo.value = current;
     }
   }
@@ -304,35 +299,35 @@ class TransfersManager {
           <div>
             <!-- Header -->
             <div class="flex items-start justify-between gap-3 mb-3">
-              <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">
-                  ${wh.code || wh.id}
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs px-1 text-center shrink-0">
+                  ${EximusUtils.escapeHTML(wh.code || wh.id)}
                 </div>
-                <div>
-                  <h3 class="font-bold text-slate-900 text-base leading-snug">${wh.name}</h3>
-                  <div class="text-xs text-slate-400 font-mono">${wh.code}</div>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-slate-900 text-base leading-snug truncate">${EximusUtils.escapeHTML(wh.name)}</h3>
+                  <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                    ${EximusUtils.getHandlingPointBadge(wh.handling_point || "HEAD_OFFICE")}
+                    ${EximusUtils.getCenterTypeBadge(wh.center_type)}
+                  </div>
                 </div>
               </div>
-              <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded border ${typeBadgeClass}">
-                ${wh.type || "Store Depot"}
-              </span>
             </div>
 
             <!-- Details -->
             <div class="space-y-2 text-xs text-slate-600 my-4 bg-slate-50/70 p-3 rounded-lg border border-slate-100">
               <div class="flex items-center gap-2">
                 <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                <span class="font-medium text-slate-800 truncate">${wh.location || "Location not set"}</span>
+                <span class="font-medium text-slate-800 truncate">${EximusUtils.escapeHTML(wh.location || "Location not set")}</span>
               </div>
               <div class="flex items-center gap-2">
                 <i data-lucide="user-check" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                <span>Manager: <strong class="text-slate-800">${wh.manager || "Unassigned"}</strong></span>
+                <span>Manager: <strong class="text-slate-800">${EximusUtils.escapeHTML(wh.manager || "Unassigned")}</strong></span>
               </div>
               <div class="flex items-center gap-2">
                 <i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                <span>Contact: <span class="font-mono text-slate-700">${wh.contact || "N/A"}</span></span>
+                <span>Contact: <span class="font-mono text-slate-700">${EximusUtils.escapeHTML(wh.contact || "N/A")}</span></span>
               </div>
-              <p class="text-slate-500 italic pt-1 border-t border-slate-200/60">${wh.description || "Active electrical inventory warehouse."}</p>
+              <p class="text-slate-500 italic pt-1 border-t border-slate-200/60">${EximusUtils.escapeHTML(wh.description || "Active stock handling center.")}</p>
             </div>
 
             <!-- Stock Metrics -->
@@ -351,14 +346,19 @@ class TransfersManager {
           <!-- Actions -->
           <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
             <button onclick="window.EximusTransfers.openEditWarehouseModal('${wh.id}')"
-                    class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition border border-slate-200">
+                    class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition border border-slate-200">
               <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              Edit / Rename Warehouse
+              Edit Center
             </button>
             <button onclick="window.EximusTransfers.filterByWarehouse('${wh.id}')"
-                    title="View Transfers for this warehouse"
+                    title="View Transfers for this center"
                     class="inline-flex items-center justify-center p-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition border border-blue-200">
               <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="window.EximusTransfers.deleteCenter('${wh.id}')"
+                    title="Delete Center"
+                    class="inline-flex items-center justify-center p-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition border border-rose-200">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         </div>
@@ -378,24 +378,71 @@ class TransfersManager {
     }
   }
 
-  // 3. EDIT / RENAME WAREHOUSE MODAL
+  // 3. CREATE / EDIT STOCK HANDLING CENTER MODAL
+  onCenterHandlingPointChange() {
+    const hpId = document.getElementById("editWhHandlingPoint")?.value || "PROJECTS_SITES";
+    const codeLabel = document.getElementById("editWhCodeLabel");
+    const nameLabel = document.getElementById("editWhNameLabel");
+    const codeInput = document.getElementById("editWhCode");
+    const nameInput = document.getElementById("editWhName");
+    const hintEl = document.getElementById("editWhHint");
+
+    const hpMeta = window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getHandlingPointMeta(hpId) : null;
+    if (hpMeta) {
+      if (codeLabel) codeLabel.textContent = `${hpMeta.refLabel} *`;
+      if (nameLabel) nameLabel.textContent = `${hpMeta.centerNameLabel} *`;
+      if (codeInput) codeInput.placeholder = hpMeta.refPlaceholder;
+      if (nameInput) nameInput.placeholder = hpMeta.centerNamePlaceholder;
+      if (hintEl) hintEl.textContent = hpMeta.description;
+    }
+  }
+
+  openCreateCenterModal(defaultHpId = "PROJECTS_SITES") {
+    const form = document.getElementById("formEditWarehouse");
+    if (form) form.reset();
+
+    document.getElementById("editWhId").value = "";
+    const hpSelect = document.getElementById("editWhHandlingPoint");
+    if (hpSelect) hpSelect.value = defaultHpId;
+
+    const ctSelect = document.getElementById("editWhCenterType");
+    if (ctSelect) ctSelect.value = "PHYSICAL";
+
+    const titleEl = document.getElementById("centerModalTitle");
+    const subEl = document.getElementById("centerModalSubtitle");
+    if (titleEl) titleEl.textContent = "Create Physical or Virtual Center";
+    if (subEl) subEl.textContent = "Add a new center under any of the 5 Stock Handling Points";
+
+    this.onCenterHandlingPointChange();
+    EximusUtils.openModal("editWarehouseModal");
+  }
+
   async openEditWarehouseModal(warehouseId) {
     const wh = this.warehouses.find(w => w.id === warehouseId);
     if (!wh) return;
 
     document.getElementById("editWhId").value = wh.id;
-    document.getElementById("editWhCode").value = wh.code || wh.id;
+    const hpSelect = document.getElementById("editWhHandlingPoint");
+    if (hpSelect) hpSelect.value = wh.handling_point || "HEAD_OFFICE";
+
+    const ctSelect = document.getElementById("editWhCenterType");
+    if (ctSelect) ctSelect.value = wh.center_type || "PHYSICAL";
+
+    document.getElementById("editWhCode").value = wh.ref_number || wh.code || wh.id;
     document.getElementById("editWhName").value = wh.name || "";
     document.getElementById("editWhLocation").value = wh.location || "";
     document.getElementById("editWhManager").value = wh.manager || "";
     document.getElementById("editWhContact").value = wh.contact || "";
-    document.getElementById("editWhType").value = wh.type || "Site Store";
+    document.getElementById("editWhType").value = wh.type || "Physical Center";
     document.getElementById("editWhDescription").value = wh.description || "";
 
-    const modal = document.getElementById("editWarehouseModal");
-    if (modal) {
-      EximusUtils.openModal("editWarehouseModal");
-    }
+    const titleEl = document.getElementById("centerModalTitle");
+    const subEl = document.getElementById("centerModalSubtitle");
+    if (titleEl) titleEl.textContent = `Edit Center: ${wh.name}`;
+    if (subEl) subEl.textContent = "Update Stock Handling Point, Physical/Virtual mode, Reference, and Manager";
+
+    this.onCenterHandlingPointChange();
+    EximusUtils.openModal("editWarehouseModal");
   }
 
   closeEditWarehouseModal() {
@@ -406,7 +453,9 @@ class TransfersManager {
     e.preventDefault();
     try {
       const id = document.getElementById("editWhId").value;
-      const code = document.getElementById("editWhCode").value.trim();
+      const handlingPoint = document.getElementById("editWhHandlingPoint")?.value || "PROJECTS_SITES";
+      const centerType = document.getElementById("editWhCenterType")?.value || "PHYSICAL";
+      const code = document.getElementById("editWhCode").value.trim().toUpperCase();
       const name = document.getElementById("editWhName").value.trim();
       const location = document.getElementById("editWhLocation").value.trim();
       const manager = document.getElementById("editWhManager").value.trim();
@@ -414,34 +463,81 @@ class TransfersManager {
       const type = document.getElementById("editWhType").value;
       const description = document.getElementById("editWhDescription").value.trim();
 
-      if (!name) {
-        EximusUtils.showToast("Required Field", "Please enter a warehouse name.", "warning");
+      if (!name || !code) {
+        EximusUtils.showToast("Required Field", "Please enter both Center Reference/Code and Name.", "warning");
         return;
       }
 
-      const existing = this.warehouses.find(w => w.id === id) || {};
+      const isEdit = Boolean(id);
+      const finalId = isEdit ? id : `CTR-${handlingPoint.slice(0, 3)}-${Date.now().toString().slice(-5)}`;
+      const existing = isEdit ? (this.warehouses.find(w => w.id === id) || {}) : {};
+
       const updated = {
         ...existing,
-        id,
+        id: finalId,
         code,
+        ref_number: code,
         name,
+        handling_point: handlingPoint,
+        center_type: centerType,
         location,
         manager,
         contact,
-        type,
+        type: type || (centerType === "VIRTUAL" ? "Virtual Center" : "Physical Center"),
         description,
         updated_at: new Date().toISOString()
       };
 
       await window.EximusStorage.saveWarehouse(updated);
       this.closeEditWarehouseModal();
-      EximusUtils.showToast("Warehouse Updated", `Warehouse "${name}" updated successfully.`, "success");
+      EximusUtils.showToast(
+        isEdit ? "Center Updated" : "Center Created",
+        `${centerType === "VIRTUAL" ? "Virtual" : "Physical"} center "${name}" (${code}) saved successfully.`,
+        "success"
+      );
 
       await this.loadAll();
     } catch (err) {
-      console.error("Error saving warehouse:", err);
+      console.error("Error saving center:", err);
       EximusUtils.showToast("Save Error", err.message, "error");
     }
+  }
+
+  async deleteCenter(centerId) {
+    const wh = this.warehouses.find(w => w.id === centerId);
+    if (!wh) return;
+
+    if (wh.is_default) {
+      EximusUtils.showToast("Protected Center", `"${wh.name}" is the primary Head Office center and cannot be deleted.`, "warning");
+      return;
+    }
+
+    let stockCount = 0;
+    this.masterItems.forEach(item => {
+      stockCount += Number(item.warehouse_stock?.[centerId] || 0);
+    });
+
+    if (stockCount > 0) {
+      EximusUtils.showToast(
+        "Stock Active",
+        `Cannot delete "${wh.name}" because it currently holds ${stockCount} units. Transfer stock out first.`,
+        "error"
+      );
+      return;
+    }
+
+    const confirmed = await EximusUtils.confirm({
+      title: "Delete Stock Handling Center",
+      message: `Remove "${wh.name}" (${wh.ref_number || wh.code}) from ${wh.handling_point}?`,
+      confirmText: "Yes, Delete Center",
+      cancelText: "Cancel",
+      variant: "danger"
+    });
+    if (!confirmed) return;
+
+    await window.EximusStorage.deleteWarehouse(centerId);
+    EximusUtils.showToast("Center Removed", `Deleted center "${wh.name}".`, "info");
+    await this.loadAll();
   }
 
   // 4. NEW INTER-WAREHOUSE TRANSFER MODAL
@@ -456,17 +552,18 @@ class TransfersManager {
 
     if (selectFromWh) {
       selectFromWh.innerHTML = this.warehouses.map(w =>
-        `<option value="${w.id}">${w.name} (${w.code})</option>`
+        `<option value="${w.id}">${EximusUtils.escapeHTML(this.formatCenterOption(w))}</option>`
       ).join("");
-      selectFromWh.value = this.warehouses[0]?.id || "WH-01";
+      const defaultCenter = this.warehouses.find(w => w.is_default) || this.warehouses[0];
+      selectFromWh.value = defaultCenter?.id || "CTR-HO-UP";
     }
 
     if (selectToWh) {
-      selectToWh.innerHTML = this.warehouses.map((w, idx) =>
-        `<option value="${w.id}">${w.name} (${w.code})</option>`
+      selectToWh.innerHTML = this.warehouses.map(w =>
+        `<option value="${w.id}">${EximusUtils.escapeHTML(this.formatCenterOption(w))}</option>`
       ).join("");
-      // Default to second warehouse
-      selectToWh.value = this.warehouses[1]?.id || "WH-02";
+      const otherCenter = this.warehouses.find(w => w.id !== selectFromWh?.value) || this.warehouses[1];
+      selectToWh.value = otherCenter?.id || "CTR-WH-MTK";
     }
 
     this.updateTransferItemOptions();
