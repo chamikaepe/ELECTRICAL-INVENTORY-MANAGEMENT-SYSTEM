@@ -142,7 +142,7 @@ const EximusDashboard = {
         datasets: [
           {
             data: data.counts,
-            backgroundColor: ["#2563eb", "#10b981", "#f59e0b", "#8b5cf6"],
+            backgroundColor: ["#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#6366f1", "#ea580c", "#14b8a6", "#64748b"],
             borderWidth: 2,
             borderColor: "#ffffff",
             hoverOffset: 6
@@ -156,34 +156,46 @@ const EximusDashboard = {
           legend: {
             position: "bottom",
             labels: {
-              boxWidth: 12,
-              padding: 15,
-              font: { family: "Inter", size: 12, weight: "500" },
+              boxWidth: 10,
+              padding: 10,
+              font: { family: "Inter", size: 11, weight: "500" },
               color: "#475569"
             }
           },
           tooltip: {
             callbacks: {
-              label: (item) => ` ${item.label}: ${item.raw} Items (${Math.round((item.raw / items.length) * 100)}%)`
+              label: (item) => {
+                const total = items.length || 1;
+                return ` ${item.label}: ${item.raw} SKUs (${Math.round((item.raw / total) * 100)}%)`;
+              }
             }
           }
         },
-        cutout: "70%"
+        cutout: "68%"
       }
     });
   },
 
   getCategoryBreakdown(items) {
-    const counts = { "HAND TOOLS": 0, "MATERIALS": 0, "POWER EQUIPMENT": 0, "SWITCH GEARS": 0 };
+    const map = {};
     items.forEach((item) => {
-      const cat = (item.category || "").toUpperCase();
-      if (counts[cat] !== undefined) counts[cat]++;
-      else counts["MATERIALS"]++;
+      const cat = item.category || "Engineering Materials";
+      map[cat] = (map[cat] || 0) + 1;
     });
 
+    const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
+    if (sorted.length <= 7) {
+      return {
+        labels: sorted.map((s) => s[0]),
+        counts: sorted.map((s) => s[1])
+      };
+    }
+
+    const top = sorted.slice(0, 6);
+    const otherCount = sorted.slice(6).reduce((acc, s) => acc + s[1], 0);
     return {
-      labels: Object.keys(counts),
-      counts: Object.values(counts)
+      labels: [...top.map((s) => s[0]), "Other Sub-Categories"],
+      counts: [...top.map((s) => s[1]), otherCount]
     };
   },
 
@@ -373,16 +385,88 @@ const EximusDashboard = {
     };
   },
 
-  // Render Dashboard Widgets (Recent Items, Low Stock, Pending Returns, Recent Activity)
+  // Render Dashboard Widgets (Major Parts, Handling Points, Recent Items, Low Stock, Pending Returns, Recent Activity)
   async renderWidgets() {
-    const items = await EximusStorage.getAll("master_items");
-    const issued = await EximusStorage.getAll("issued_items");
-    const movements = await EximusStorage.getAll("stock_movements");
+    const [items, issued, movements, centers, cats] = await Promise.all([
+      EximusStorage.getAll("master_items"),
+      EximusStorage.getAll("issued_items"),
+      EximusStorage.getAll("stock_movements"),
+      EximusStorage.getWarehouses(),
+      EximusStorage.getAll("categories")
+    ]);
 
+    this.renderMajorPartsStrip(items, cats);
+    this.renderHandlingPointsStrip(items, centers);
     this.renderRecentItemsWidget(items);
     this.renderLowStockWidget(items);
     this.renderPendingReturnsWidget(issued);
     this.renderActivityStreamWidget(movements);
+  },
+
+  renderMajorPartsStrip(items, cats) {
+    const container = document.getElementById("dashboardMajorPartsCards");
+    if (!container) return;
+
+    const parts = window.EPE_CONFIG?.MAJOR_PARTS || [];
+    container.innerHTML = parts
+      .map((part) => {
+        const partCats = cats.filter(
+          (c) => (c.major_category || window.EPE_TAXONOMY?.getMajorPartForCategory(c.name)) === part.id
+        );
+        const partItems = items.filter(
+          (i) => (i.major_category || window.EPE_TAXONOMY?.getMajorPartForCategory(i.category)) === part.id
+        );
+        const partUnits = partItems.reduce((acc, i) => acc + (Number(i.quantity) || 0), 0);
+
+        return `
+        <button onclick="EximusCategories.filterMasterByMajorPart('${part.id}')" class="text-left p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-white transition group">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background-color: ${part.color}">
+              <i data-lucide="${part.icon}" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="text-[10px] font-mono font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">${partCats.length} Sub-Cat</span>
+          </div>
+          <p class="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">${EximusUtils.escapeHTML(part.name)}</p>
+          <p class="text-[11px] text-slate-500 mt-1 font-mono"><strong class="text-slate-800">${partItems.length}</strong> SKUs &bull; ${EximusUtils.formatNumber(partUnits)} u</p>
+        </button>
+      `;
+      })
+      .join("");
+
+    if (window.lucide) lucide.createIcons();
+  },
+
+  renderHandlingPointsStrip(items, centers) {
+    const container = document.getElementById("dashboardHandlingPointsList");
+    if (!container) return;
+
+    const points = window.EPE_CONFIG?.HANDLING_POINTS || [];
+    container.innerHTML = points
+      .map((hp) => {
+        const hpCenters = centers.filter((c) => (c.handling_point || "HEAD_OFFICE") === hp.id);
+        let units = 0;
+        hpCenters.forEach((c) => {
+          items.forEach((item) => {
+            units += Number(item.warehouse_stock?.[c.id] || 0);
+          });
+        });
+
+        return `
+        <button onclick="EximusApp.navigate('locations')" class="text-left p-3 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-white transition flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="w-6 h-6 rounded-md flex items-center justify-center text-white" style="background-color: ${hp.color}">
+              <i data-lucide="${hp.icon}" class="w-3 h-3"></i>
+            </span>
+            <span class="text-[10px] font-mono font-bold text-slate-600">${hpCenters.length} Ctr</span>
+          </div>
+          <p class="text-[11px] font-bold text-slate-900 leading-tight truncate" title="${EximusUtils.escapeHTML(hp.name)}">${EximusUtils.escapeHTML(hp.name)}</p>
+          <p class="text-[10px] text-slate-500 font-mono mt-1">${EximusUtils.formatNumber(units)} units</p>
+        </button>
+      `;
+      })
+      .join("");
+
+    if (window.lucide) lucide.createIcons();
   },
 
   // Widget 1: Recently Added / Master Items Table
