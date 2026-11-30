@@ -232,21 +232,41 @@ const EximusUtils = {
     }
   },
 
-  // Category Badge Generator
+  // Category Badge Generator (Uniform lookup across all 19 sub-categories)
   getCategoryBadge(category) {
-    const cat = (category || "").toUpperCase().trim();
-    switch (cat) {
-      case "HAND TOOLS":
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/60"><i data-lucide="wrench" class="w-3 h-3 text-blue-500"></i>HAND TOOLS</span>`;
-      case "MATERIALS":
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60"><i data-lucide="package" class="w-3 h-3 text-emerald-500"></i>MATERIALS</span>`;
-      case "POWER EQUIPMENT":
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/60"><i data-lucide="zap" class="w-3 h-3 text-amber-500"></i>POWER EQUIP</span>`;
-      case "SWITCH GEARS":
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200/60"><i data-lucide="cpu" class="w-3 h-3 text-purple-500"></i>SWITCH GEARS</span>`;
-      default:
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">${category || "-"}</span>`;
-    }
+    const raw = String(category || "").trim();
+    const cats = window.EXIMUS_PRELOADED_DATA?.categories || [];
+    const match = cats.find((c) => c.name.toLowerCase() === raw.toLowerCase());
+    const major = match?.major_category || (window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getMajorPartForCategory(raw) : "OFFICE_ENGINEERING");
+    const icon = match?.icon || "package";
+
+    const majorStyles = {
+      OFFICE_ENGINEERING: "bg-blue-50 text-blue-700 border-blue-200/70",
+      HR_ADMIN: "bg-emerald-50 text-emerald-700 border-emerald-200/70",
+      WAREHOUSE_LOGICENTRIX: "bg-purple-50 text-purple-700 border-purple-200/70"
+    };
+
+    const cls = majorStyles[major] || "bg-slate-100 text-slate-700 border-slate-200";
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cls}"><i data-lucide="${icon}" class="w-3 h-3"></i>${this.escapeHTML(raw || "-")}</span>`;
+  },
+
+  getMajorPartBadge(majorId) {
+    const part = window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getMajorPartMeta(majorId) : null;
+    if (!part) return "";
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${part.badgeClass}">${this.escapeHTML(part.shortLabel)}</span>`;
+  },
+
+  getHandlingPointBadge(hpId) {
+    const hp = window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getHandlingPointMeta(hpId) : null;
+    if (!hp) return "";
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${hp.badgeClass}"><i data-lucide="${hp.icon}" class="w-3 h-3"></i>${this.escapeHTML(hp.name)}</span>`;
+  },
+
+  getCenterTypeBadge(centerType) {
+    const isVirtual = String(centerType || "").toUpperCase() === "VIRTUAL";
+    return isVirtual
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">VIRTUAL</span>`
+      : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">PHYSICAL</span>`;
   },
 
   // HTML escaping helper
