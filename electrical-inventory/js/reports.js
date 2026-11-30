@@ -19,6 +19,11 @@ const EximusReports = {
       });
     }
 
+    const majorFilter = document.getElementById("reportMajorPartFilter");
+    if (majorFilter) {
+      majorFilter.addEventListener("change", () => this.generateReport());
+    }
+
     const catFilter = document.getElementById("reportCategoryFilter");
     if (catFilter) {
       catFilter.addEventListener("change", () => this.generateReport());
@@ -47,10 +52,21 @@ const EximusReports = {
 
   async generateReport() {
     const reportType = document.getElementById("reportTypeSelect")?.value || this.currentReportType;
+    const majorFilter = document.getElementById("reportMajorPartFilter")?.value || "";
     const catFilter = document.getElementById("reportCategoryFilter")?.value || "";
     const locFilter = document.getElementById("reportLocationFilter")?.value || "";
 
-    const items = await EximusStorage.getAll("master_items");
+    const rawItems = await EximusStorage.getAll("master_items");
+    const items = rawItems.filter((i) => {
+      if (majorFilter) {
+        const m = i.major_category || (window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getMajorPartForCategory(i.category) : "OFFICE_ENGINEERING");
+        if (m !== majorFilter) return false;
+      }
+      if (catFilter && (i.category || "").toLowerCase() !== catFilter.toLowerCase()) return false;
+      if (locFilter && !(i.location || "").toLowerCase().includes(locFilter.toLowerCase())) return false;
+      return true;
+    });
+    const centers = await EximusStorage.getWarehouses();
     const issued = await EximusStorage.getAll("issued_items");
     const perm = await EximusStorage.getAll("permanent_returnable");
     const purchases = await EximusStorage.getAll("new_purchases");
@@ -63,19 +79,15 @@ const EximusReports = {
 
     switch (reportType) {
       case "complete_inventory":
-        reportTitle = "Master Electrical Inventory Report";
-        reportDesc = "Complete ledger of all electrical components, tools, equipment, and switch gears.";
-        data = items.filter((i) => {
-          if (catFilter && (i.category || "").toUpperCase() !== catFilter.toUpperCase()) return false;
-          if (locFilter && !(i.location || "").toLowerCase().includes(locFilter.toLowerCase())) return false;
-          return true;
-        });
+        reportTitle = "EPE-INVENTORY Complete Master File Report";
+        reportDesc = "Complete ledger across Office & Engineering, HR & Administrative, and Warehouse (Logicentrix).";
+        data = items;
         columns = [
           { key: "item_code", label: "Code" },
           { key: "item_name", label: "Item Name" },
-          { key: "category", label: "Category" },
-          { key: "description", label: "Description" },
-          { key: "location", label: "Location" },
+          { key: "category", label: "Sub-Category" },
+          { key: "center_name", label: "Handling Center" },
+          { key: "location", label: "Storage Bin" },
           { key: "quantity", label: "Quantity" },
           { key: "unit", label: "Unit" },
           { key: "condition", label: "Condition" },
@@ -90,8 +102,8 @@ const EximusReports = {
         break;
 
       case "category_breakdown":
-        reportTitle = "Category-wise Inventory Breakdown";
-        reportDesc = "Distribution of components across Hand Tools, Materials, Power Equipment, and Switch Gears.";
+        reportTitle = "Category-wise Inventory Breakdown (19 Sub-Categories)";
+        reportDesc = "Distribution across Office & Engineering (10), HR & Administrative (7), and Warehouse Logicentrix (2).";
         const catMap = {};
         items.forEach((i) => {
           const c = i.category || "Unassigned";
@@ -104,9 +116,9 @@ const EximusReports = {
           if (i.condition === "USABLE") catMap[c].usable_count++;
           if ((Number(i.quantity) || 0) <= (Number(i.min_threshold) || 3)) catMap[c].low_stock++;
         });
-        data = Object.values(catMap);
+        data = Object.values(catMap).sort((a, b) => b.total_units - a.total_units);
         columns = [
-          { key: "category", label: "Category Name" },
+          { key: "category", label: "Sub-Category Name" },
           { key: "skus", label: "Total SKUs" },
           { key: "total_units", label: "Total Quantity" },
           { key: "new_count", label: "New Condition" },
@@ -117,6 +129,47 @@ const EximusReports = {
           "Active Categories": data.length,
           "Total SKUs": items.length,
           "Total Units": EximusUtils.formatNumber(items.reduce((acc, i) => acc + (Number(i.quantity) || 0), 0))
+        };
+        break;
+
+      case "handling_point_breakdown":
+        reportTitle = "Stock Handling Points & Physical/Virtual Centers Report";
+        reportDesc = "Stock allocation across Warehouse, Head Office, Kelaniya Store Room, Branches, and Projects or Sites.";
+        data = centers.map((c) => {
+          let skus = 0;
+          let totalUnits = 0;
+          items.forEach((i) => {
+            const q = Number(i.warehouse_stock?.[c.id] || 0);
+            if (q > 0) {
+              skus++;
+              totalUnits += q;
+            }
+          });
+          const hpMeta = window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getHandlingPointMeta(c.handling_point) : null;
+          return {
+            item_code: c.ref_number || c.code || c.id,
+            handling_point: hpMeta ? hpMeta.name : (c.handling_point || "-"),
+            center_name: c.name,
+            center_type: c.center_type || "PHYSICAL",
+            skus,
+            total_units: totalUnits,
+            manager: c.manager || "-"
+          };
+        });
+        columns = [
+          { key: "item_code", label: "Ref / Code" },
+          { key: "handling_point", label: "Stock Handling Point" },
+          { key: "center_name", label: "Center Name" },
+          { key: "center_type", label: "Mode" },
+          { key: "skus", label: "Distinct SKUs" },
+          { key: "total_units", label: "Total Units" },
+          { key: "manager", label: "Custodian" }
+        ];
+        summaryStats = {
+          "Handling Points": window.EPE_CONFIG?.HANDLING_POINTS?.length || 5,
+          "Active Centers": centers.length,
+          "Physical Centers": centers.filter((c) => (c.center_type || "PHYSICAL") === "PHYSICAL").length,
+          "Virtual Centers": centers.filter((c) => c.center_type === "VIRTUAL").length
         };
         break;
 
@@ -342,6 +395,7 @@ const EximusReports = {
                 if (c.key === "condition") return `<td class="py-2.5 px-3">${EximusUtils.getConditionBadge(val)}</td>`;
                 if (c.key === "status") return `<td class="py-2.5 px-3">${EximusUtils.getStatusBadge(val, row.quantity)}</td>`;
                 if (c.key === "category") return `<td class="py-2.5 px-3">${EximusUtils.getCategoryBadge(val)}</td>`;
+                if (c.key === "center_type") return `<td class="py-2.5 px-3">${EximusUtils.getCenterTypeBadge(val)}</td>`;
                 if (c.key === "total_amount" || c.key === "unit_price") return `<td class="py-2.5 px-3 font-mono font-medium">${EximusUtils.formatCurrency(val)}</td>`;
                 if (c.key === "item_code") return `<td class="py-2.5 px-3 font-mono font-semibold text-blue-600">${val || "-"}</td>`;
                 return `<td class="py-2.5 px-3">${EximusUtils.escapeHTML(val !== undefined && val !== null ? val : "-")}</td>`;
