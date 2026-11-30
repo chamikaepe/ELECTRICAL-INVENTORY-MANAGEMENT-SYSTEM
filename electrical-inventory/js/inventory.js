@@ -462,23 +462,23 @@ const EximusInventory = {
             </div>
             ${item.remarks ? `<p class="text-[11px] text-slate-400 truncate max-w-xs mt-0.5">${EximusUtils.escapeHTML(item.remarks)}</p>` : ""}
           </td>
+          <td class="py-3 px-3 text-xs text-slate-600 max-w-[180px] truncate" title="${EximusUtils.escapeHTML(item.description || "-")}">
+            ${EximusUtils.escapeHTML(item.description || "-")}
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-600 max-w-[140px] truncate" title="${EximusUtils.escapeHTML(item.item_specs || "-")}">
+            ${EximusUtils.escapeHTML(item.item_specs || "-")}
+          </td>
           <td class="py-3 px-3">
             <div class="space-y-1">
               <div>${EximusUtils.getCategoryBadge(item.category)}</div>
               <div>${EximusUtils.getMajorPartBadge(item.major_category || window.EPE_TAXONOMY?.getMajorPartForCategory(item.category))}</div>
             </div>
           </td>
-          <td class="py-3 px-3 text-xs text-slate-600 max-w-[180px] truncate" title="${EximusUtils.escapeHTML(item.description || "-")}">
-            ${EximusUtils.escapeHTML(item.description || "-")}
-          </td>
           <td class="py-3 px-3 text-xs text-slate-700 font-medium">
             ${EximusUtils.escapeHTML(item.brand_name || "-")}
           </td>
           <td class="py-3 px-3 text-xs text-slate-600 font-mono">
             ${EximusUtils.escapeHTML(item.model || "-")}
-          </td>
-          <td class="py-3 px-3 text-xs text-slate-600 max-w-[140px] truncate" title="${EximusUtils.escapeHTML(item.item_specs || "-")}">
-            ${EximusUtils.escapeHTML(item.item_specs || "-")}
           </td>
           <td class="py-3 px-3 text-xs text-slate-700">
             <div class="font-semibold text-slate-800 text-[11px] truncate max-w-[175px]">${EximusUtils.escapeHTML(item.center_name || "Union Place")}</div>
