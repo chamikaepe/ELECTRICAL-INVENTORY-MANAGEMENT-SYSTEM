@@ -253,13 +253,15 @@ const EximusUtils = {
   getMajorPartBadge(majorId) {
     const part = window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getMajorPartMeta(majorId) : null;
     if (!part) return "";
-    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${part.badgeClass}">${this.escapeHTML(part.shortLabel)}</span>`;
+    const cls = part.badgeClass || "bg-slate-100 text-slate-700 border-slate-200";
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${cls}">${this.escapeHTML(part.shortLabel || part.name)}</span>`;
   },
 
   getHandlingPointBadge(hpId) {
     const hp = window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getHandlingPointMeta(hpId) : null;
     if (!hp) return "";
-    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${hp.badgeClass}"><i data-lucide="${hp.icon}" class="w-3 h-3"></i>${this.escapeHTML(hp.name)}</span>`;
+    const cls = hp.badgeClass || "bg-slate-100 text-slate-700 border-slate-200";
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${cls}"><i data-lucide="${hp.icon || "map-pin"}" class="w-3 h-3"></i>${this.escapeHTML(hp.name)}</span>`;
   },
 
   getCenterTypeBadge(centerType) {
