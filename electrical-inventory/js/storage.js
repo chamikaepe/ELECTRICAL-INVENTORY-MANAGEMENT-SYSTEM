@@ -135,6 +135,7 @@ class StorageEngine {
             await this.migrateToV2Schema();
             await this.migrateToV3Procurement();
           }
+          await this.loadCustomConfigs();
         } catch (initErr) {
           console.warn("Storage init non-fatal warning:", initErr);
         }
@@ -380,6 +381,31 @@ class StorageEngine {
       key: "procurement_schema_version",
       value: "3.0.0"
     });
+  }
+
+  // Load customizable filter/taxonomy lists from app_settings into window.EPE_CONFIG
+  async loadCustomConfigs() {
+    if (!window.EPE_CONFIG) return;
+    try {
+      const [mp, hp, conds, stats] = await Promise.all([
+        this.getById("app_settings", "config_major_parts"),
+        this.getById("app_settings", "config_handling_points"),
+        this.getById("app_settings", "config_conditions"),
+        this.getById("app_settings", "config_statuses")
+      ]);
+      if (mp && Array.isArray(mp.value) && mp.value.length) window.EPE_CONFIG.MAJOR_PARTS = mp.value;
+      if (hp && Array.isArray(hp.value) && hp.value.length) window.EPE_CONFIG.HANDLING_POINTS = hp.value;
+      if (conds && Array.isArray(conds.value) && conds.value.length) window.EPE_CONFIG.CONDITIONS = conds.value;
+      if (stats && Array.isArray(stats.value) && stats.value.length) window.EPE_CONFIG.STATUSES = stats.value;
+    } catch (e) {
+      console.warn("loadCustomConfigs warning:", e);
+    }
+  }
+
+  async saveCustomConfig(key, value) {
+    await this.put("app_settings", { key, value });
+    await this.loadCustomConfigs();
+    this.dispatchStorageChange("app_settings", "config_update", { key });
   }
 
   // Build EPE dated document reference: <PREFIX>(yy)(mm)(dd)-Sq
@@ -898,6 +924,8 @@ class StorageEngine {
 
     // Auto-upgrade legacy backup snapshots to v2.0 schema if needed
     await this.migrateToV2Schema();
+    await this.migrateToV3Procurement();
+    await this.loadCustomConfigs();
 
     this.dispatchStorageChange("all", "restore", null);
     return true;
