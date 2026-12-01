@@ -39,7 +39,8 @@ class AppController {
       { name: "Transfers", fn: () => EximusTransfers.init() },
       { name: "Procurement", fn: () => EximusProcurement.init() },
       { name: "Reports", fn: () => EximusReports.init() },
-      { name: "Excel", fn: () => EximusExcel.init() }
+      { name: "Excel", fn: () => EximusExcel.init() },
+      { name: "Settings", fn: () => EximusSettings.init() }
     ];
 
     for (const sub of submodules) {
@@ -163,6 +164,8 @@ class AppController {
       EximusLocations.loadLocations();
     } else if (sectionId === "reports") {
       EximusReports.generateReport();
+    } else if (sectionId === "settings") {
+      EximusSettings.render();
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -577,23 +580,6 @@ class AppController {
       }
     };
     reader.readAsText(file);
-  }
-
-  // Factory Reset helper
-  async triggerFactoryReset() {
-    const confirmed = await EximusUtils.confirm({
-      title: "Factory Reset to Initial Excel Data",
-      message: "Are you sure you want to revert all changes and reload the exact pristine inventory records from OFFICE ELECTRICAL INVENTORY (2026.07.01).xlsx? All manual additions will be reset.",
-      confirmText: "Yes, Reset to Initial Excel Data",
-      cancelText: "Cancel",
-      variant: "danger"
-    });
-
-    if (!confirmed) return;
-
-    await EximusStorage.resetToFactoryData();
-    EximusUtils.showToast("Reset Complete", "Reverted database to original Excel workbook baseline.", "info");
-    this.navigate("dashboard");
   }
 }
 
