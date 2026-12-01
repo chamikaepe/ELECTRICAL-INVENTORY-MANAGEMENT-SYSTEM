@@ -29,14 +29,16 @@ const EximusInventory = {
     this.bindEvents();
     await this.loadLocationsDropdown();
     await this.populateCategoryFilterOptions();
+    this.syncDynamicConfigDropdowns();
     await this.loadData();
 
     // Listen for storage changes
     window.addEventListener("eximus:storage_changed", (e) => {
       const s = e.detail?.storeName;
-      if (s === "master_items" || s === "warehouses" || s === "warehouse_transfers" || s === "categories" || s === "locations" || s === "all") {
+      if (s === "master_items" || s === "warehouses" || s === "warehouse_transfers" || s === "categories" || s === "locations" || s === "app_settings" || s === "all") {
         this.loadLocationsDropdown();
         this.populateCategoryFilterOptions();
+        this.syncDynamicConfigDropdowns();
         this.loadData();
       }
     });
@@ -191,15 +193,49 @@ const EximusInventory = {
 
     if (catSelect) {
       const prev = this.filters.category;
-      catSelect.innerHTML = `<option value="">All 19 Sub-Categories</option>` + buildGroupedOptions(this.filters.majorPart);
+      catSelect.innerHTML = `<option value="">All ${this.categoriesCache.length} Sub-Categories</option>` + buildGroupedOptions(this.filters.majorPart);
       if (prev) catSelect.value = prev;
     }
 
     if (reportCatSelect) {
       const prevRep = reportCatSelect.value;
-      reportCatSelect.innerHTML = `<option value="">All 19 Sub-Categories</option>` + buildGroupedOptions("");
+      reportCatSelect.innerHTML = `<option value="">All ${this.categoriesCache.length} Sub-Categories</option>` + buildGroupedOptions("");
       if (prevRep) reportCatSelect.value = prevRep;
     }
+  },
+
+  syncDynamicConfigDropdowns() {
+    const majorParts = window.EPE_CONFIG?.MAJOR_PARTS || [];
+    const handlingPoints = window.EPE_CONFIG?.HANDLING_POINTS || [];
+    const conditions = window.EPE_CONFIG?.CONDITIONS || ["NEW", "USABLE", "USED", "UNUSABLE"];
+    const statuses = window.EPE_CONFIG?.STATUSES || ["AVAILABLE", "IN USE", "UNDER REPAIR", "AWAITING REPAIR"];
+
+    const fillSelect = (id, placeholder, items, valueFn, labelFn) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      const head = placeholder !== null ? `<option value="">${placeholder}</option>` : "";
+      el.innerHTML = head + items.map((it) => `<option value="${EximusUtils.escapeHTML(valueFn(it))}">${EximusUtils.escapeHTML(labelFn(it))}</option>`).join("");
+      if (prev && Array.from(el.options).some((o) => o.value === prev)) {
+        el.value = prev;
+      }
+    };
+
+    fillSelect("inventoryMajorPartFilter", `All ${majorParts.length} Major Parts`, majorParts, (m) => m.id, (m) => `${m.part_no || ""}. ${m.name}`);
+    fillSelect("reportMajorPartFilter", `All ${majorParts.length} Major Parts`, majorParts, (m) => m.id, (m) => `${m.part_no || ""}. ${m.name}`);
+    fillSelect("itemFormMajorCategory", null, majorParts, (m) => m.id, (m) => `${m.part_no || ""}. ${m.name}`);
+    fillSelect("catFormMajorCategory", null, majorParts, (m) => m.id, (m) => `${m.part_no || ""}. ${m.name}`);
+
+    fillSelect("inventoryHandlingPointFilter", `All ${handlingPoints.length} Handling Points`, handlingPoints, (h) => h.id, (h) => h.name);
+    fillSelect("itemFormHandlingPoint", null, handlingPoints, (h) => h.id, (h) => h.name);
+    fillSelect("editWhHandlingPoint", null, handlingPoints, (h) => h.id, (h) => `${h.no || ""}. ${h.name}`);
+
+    fillSelect("inventoryConditionFilter", "All Conditions", conditions, (c) => c, (c) => c);
+    fillSelect("itemFormCondition", null, conditions, (c) => c, (c) => c);
+
+    const filterStatusList = [...statuses, "OUT_OF_STOCK"];
+    fillSelect("inventoryStatusFilter", "All Statuses", filterStatusList, (s) => s, (s) => (s === "OUT_OF_STOCK" ? "OUT OF STOCK" : s));
+    fillSelect("itemFormStatus", null, statuses, (s) => s, (s) => s);
   },
 
   populateItemModalCategories(majorId, selectedCat = "") {
