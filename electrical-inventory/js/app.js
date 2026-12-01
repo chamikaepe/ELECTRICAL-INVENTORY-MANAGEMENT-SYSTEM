@@ -59,8 +59,14 @@ class AppController {
       console.warn("Load movements warning:", e);
     }
 
-    window.addEventListener("eximus:storage_changed", () => {
+    window.addEventListener("eximus:storage_changed", (e) => {
       this.updateSidebarBadges();
+      const s = e.detail?.storeName;
+      if (s === "stock_movements" || s === "warehouses" || s === "all") {
+        if (this.currentSection === "stock-movements") {
+          this.loadMovements();
+        }
+      }
     });
 
     // 5. Create initial icons
@@ -132,8 +138,8 @@ class AppController {
       dashboard: "EPE-INVENTORY — Executive Dashboard",
       "master-inventory": "Master File Database",
       categories: "Inventory Categories (3 Major Parts)",
-      "issued-items": "Procurement • Issued & Loaned Items",
-      "permanent-returnable": "Procurement • Permanent & Returnable",
+      "issued-items": "Procurement • Goods Issue Note (GIN)",
+      "permanent-returnable": "Procurement • Temporary Issuance (GIN)",
       "new-purchases": "Procurement • New Purchases",
       locations: "Locations & 5 Stock Handling Points",
       transfers: "Procurement • Goods Transfer Note (GTN)",
@@ -486,21 +492,77 @@ class AppController {
       const tbody = document.getElementById("stockMovementsTableBody");
       if (!tbody) return;
 
-      const movements = await EximusStorage.getAll("stock_movements");
+      const [movements, centers, masterItems] = await Promise.all([
+        EximusStorage.getAll("stock_movements"),
+        EximusStorage.getWarehouses(),
+        EximusStorage.getAll("master_items")
+      ]);
+
+      // Populate Center dropdown while keeping current selection
+      const centerSelect = document.getElementById("movementCenterFilter");
+      if (centerSelect) {
+        const prev = centerSelect.value;
+        centerSelect.innerHTML =
+          `<option value="">All Centers (${centers.length})</option>` +
+          centers
+            .map((c) => {
+              const hp = window.EPE_TAXONOMY ? window.EPE_TAXONOMY.getHandlingPointMeta(c.handling_point) : null;
+              return `<option value="${c.id}">${EximusUtils.escapeHTML(c.name)} (${hp ? EximusUtils.escapeHTML(hp.name) : "Center"})</option>`;
+            })
+            .join("");
+        if (prev && Array.from(centerSelect.options).some((o) => o.value === prev)) {
+          centerSelect.value = prev;
+        }
+      }
+
       const typeFilter = document.getElementById("movementTypeFilter")?.value || "";
+      const centerFilter = document.getElementById("movementCenterFilter")?.value || "";
+      const dateFrom = document.getElementById("movementDateFrom")?.value || "";
+      const dateTo = document.getElementById("movementDateTo")?.value || "";
       const search = (document.getElementById("movementSearchInput")?.value || "").toLowerCase();
 
-      const filtered = movements.reverse().filter((m) => {
+      const itemCenterMap = {};
+      masterItems.forEach((it) => {
+        itemCenterMap[it.id] = {
+          center_id: it.center_id || it.warehouse_id || "CTR-HO-UP",
+          center_name: it.center_name || "Union Place"
+        };
+      });
+
+      const selectedCenterObj = centers.find((c) => c.id === centerFilter);
+
+      const enriched = [...movements]
+        .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
+        .map((m) => {
+          const fallback = itemCenterMap[m.item_id];
+          const resolvedCenterId = m.center_id || fallback?.center_id || (m.item_id === "ALL" ? "ALL" : "CTR-HO-UP");
+          const resolvedCenterName = m.center_name || fallback?.center_name || (m.item_id === "ALL" ? "All Centers" : "Union Place");
+          const dateOnly = (m.timestamp || "").slice(0, 10);
+          return { ...m, resolvedCenterId, resolvedCenterName, dateOnly };
+        });
+
+      const filtered = enriched.filter((m) => {
         if (typeFilter && m.type !== typeFilter) return false;
+        if (centerFilter) {
+          const matchesId = m.resolvedCenterId === centerFilter || m.to_center_id === centerFilter;
+          const matchesText = selectedCenterObj && `${m.resolvedCenterName} ${m.notes || ""}`.toLowerCase().includes(selectedCenterObj.name.toLowerCase());
+          if (!matchesId && !matchesText) return false;
+        }
+        if (dateFrom && m.dateOnly && m.dateOnly < dateFrom) return false;
+        if (dateTo && m.dateOnly && m.dateOnly > dateTo) return false;
         if (search) {
-          const text = `${m.item_name} ${m.performed_by} ${m.notes || ""}`.toLowerCase();
+          const text = `${m.item_name || ""} ${m.reference_id || ""} ${m.resolvedCenterName || ""} ${m.performed_by || ""} ${m.notes || ""}`.toLowerCase();
           if (!text.includes(search)) return false;
         }
         return true;
       });
 
+      this.lastFilteredMovements = filtered;
+      const countEl = document.getElementById("movementsResultCount");
+      if (countEl) countEl.textContent = `${filtered.length} Movements`;
+
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No stock movements found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">No stock movements match the selected center or date range.</td></tr>`;
         return;
       }
 
@@ -508,24 +570,63 @@ class AppController {
         .map(
           (m) => `
       <tr class="hover:bg-slate-50/70 border-b border-slate-100 text-xs text-slate-700">
-        <td class="py-3 px-3 text-slate-500 font-mono">${EximusUtils.formatDateTime(m.timestamp)}</td>
+        <td class="py-3 px-3 text-slate-500 font-mono whitespace-nowrap">${EximusUtils.formatDateTime(m.timestamp)}</td>
+        <td class="py-3 px-3 font-mono font-semibold text-blue-700 whitespace-nowrap">${EximusUtils.escapeHTML(m.reference_id || "-")}</td>
+        <td class="py-3 px-3 whitespace-nowrap">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-medium text-[11px]">
+            ${EximusUtils.escapeHTML(m.resolvedCenterName)}
+          </span>
+        </td>
         <td class="py-3 px-4 font-semibold text-slate-900">${EximusUtils.escapeHTML(m.item_name)}</td>
-        <td class="py-3 px-3">
+        <td class="py-3 px-3 whitespace-nowrap">
           <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">
-            ${m.type}
+            ${EximusUtils.escapeHTML(m.type)}
           </span>
         </td>
         <td class="py-3 px-3 font-mono font-bold text-center ${m.quantity_change > 0 ? "text-emerald-600" : m.quantity_change < 0 ? "text-rose-600" : "text-slate-400"}">
           ${m.quantity_change > 0 ? "+" : ""}${m.quantity_change}
         </td>
-        <td class="py-3 px-3 font-mono text-slate-600 text-center">${m.balance_after || "-"}</td>
+        <td class="py-3 px-3 font-mono text-slate-600 text-center">${m.balance_after ?? "-"}</td>
         <td class="py-3 px-4 text-slate-600 max-w-xs truncate" title="${EximusUtils.escapeHTML(m.notes || "")}">${EximusUtils.escapeHTML(m.notes || "-")}</td>
-        <td class="py-3 px-3 text-slate-500">${EximusUtils.escapeHTML(m.performed_by || "System")}</td>
+        <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${EximusUtils.escapeHTML(m.performed_by || "System")}</td>
       </tr>
     `
         )
         .join("");
     }
+
+  resetMovementFilters() {
+    ["movementSearchInput", "movementCenterFilter", "movementTypeFilter", "movementDateFrom", "movementDateTo"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    this.loadMovements();
+  }
+
+  exportMovementsExcel() {
+    const rows = (this.lastFilteredMovements || []).map((m) => ({
+      Timestamp: EximusUtils.formatDateTime(m.timestamp),
+      "Reference No": m.reference_id || "-",
+      Center: m.resolvedCenterName || "-",
+      "Item Name": m.item_name || "-",
+      "Movement Type": m.type || "-",
+      "Qty Change": m.quantity_change ?? 0,
+      "Balance After": m.balance_after ?? "-",
+      Notes: m.notes || "-",
+      User: m.performed_by || "System"
+    }));
+    if (!rows.length) {
+      EximusUtils.showToast("Export Notice", "No stock movements to export for the current filters.", "warning");
+      return;
+    }
+    if (window.XLSX) {
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Stock Movements");
+      XLSX.writeFile(wb, `EPE_Stock_Movements_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      EximusUtils.showToast("Export Complete", `Exported ${rows.length} stock movement records.`, "success");
+    }
+  }
 
     // ==========================================
     // SECTION: SETTINGS & BACKUP ENGINE
