@@ -183,14 +183,16 @@
           <span id="navBadgeProc_BOM" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">0</span>
         </a>
 
-        <a href="#issued-items" onclick="EximusApp.navigate('issued-items')" data-nav-target="issued-items" class="nav-item" title="Issued Items">
+        <a href="#issued-items" onclick="EximusApp.navigate('issued-items')" data-nav-target="issued-items" class="nav-item" title="Goods Issue Note (GIN)">
           <i data-lucide="arrow-up-right" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Issued Items</span>
+          <span class="sidebar-text truncate">Goods Issue Note (GIN)</span>
+          <span id="navBadgeProc_GIN" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">2</span>
         </a>
 
-        <a href="#permanent-returnable" onclick="EximusApp.navigate('permanent-returnable')" data-nav-target="permanent-returnable" class="nav-item" title="Permanent & Returnable">
-          <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-text truncate">Permanent & Returnable</span>
+        <a href="#permanent-returnable" onclick="EximusApp.navigate('permanent-returnable')" data-nav-target="permanent-returnable" class="nav-item" title="Temporary Issuance (GIN)">
+          <i data-lucide="clock-arrow-up" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-text truncate">Temporary Issuance</span>
+          <span id="navBadgeProc_TEMP" class="sidebar-badge ml-auto text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">0</span>
         </a>
 
         <a href="#new-purchases" onclick="EximusApp.navigate('new-purchases')" data-nav-target="new-purchases" class="nav-item" title="New Purchases">
@@ -707,24 +709,76 @@
       </section>
 
       <!-- ==================================================================
-           SECTION 4: ISSUED ITEMS (Worksheet 03)
+           SECTION 4: GOODS ISSUE NOTE (GIN)
            ================================================================== -->
-      <section id="section-issued-items" class="app-section space-y-4 hidden">
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3 flex-1">
+      <section id="section-issued-items" class="app-section space-y-5 hidden">
+        <!-- GIN KPI Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total GINs</span>
+              <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiTotalGin" class="text-2xl font-black text-slate-900 mt-2 font-mono">0</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Recorded Goods Issue Notes</p>
+          </div>
+
+          <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Currently In Use</span>
+              <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="hourglass" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiActiveGin" class="text-2xl font-black text-amber-600 mt-2 font-mono">0</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Pending returns</p>
+          </div>
+
+          <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total Issued Units</span>
+              <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                <i data-lucide="package-check" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiGinUnits" class="text-2xl font-black text-purple-600 mt-2 font-mono">0</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Total units issued out</p>
+          </div>
+
+          <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Latest GIN No</span>
+              <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="hash" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiLatestGinNo" class="text-sm font-bold text-slate-800 mt-3 truncate font-mono">-</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Format: <span class="font-mono">EPEGIN(yy)(mm)(dd)-Sq</span></p>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
             <div class="relative flex-1 max-w-md">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input id="issuedSearchInput" type="text" placeholder="Search issued items or recipient employee name..." class="form-input pl-10 pr-4 py-2 text-xs">
+              <input id="issuedSearchInput" type="text" placeholder="Search by GIN #, item code, item, employee or location..." class="form-input pl-10 pr-4 py-2 text-xs">
             </div>
-            <select id="issuedStatusFilter" class="form-select text-xs w-40">
+            <select id="issuedTargetFilter" class="form-select text-xs sm:w-44">
+              <option value="">All Issue Targets</option>
+              <option value="EMPLOYEE">Issued to Employee</option>
+              <option value="LOCATION">Issued to Location</option>
+            </select>
+            <select id="issuedStatusFilter" class="form-select text-xs sm:w-40">
               <option value="">All Statuses</option>
               <option value="ISSUED">Currently In Use</option>
               <option value="RETURNED">Returned</option>
             </select>
           </div>
           <button onclick="EximusTransactions.openIssueModal()" class="btn-primary text-xs font-semibold py-2 px-4">
-            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-            Issue Item to Employee
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            + New Goods Issue (GIN)
           </button>
         </div>
 
@@ -733,8 +787,10 @@
             <table class="w-full text-left enterprise-table">
               <thead>
                 <tr>
+                  <th>GIN No</th>
                   <th>Date Issued</th>
-                  <th>Issued To</th>
+                  <th>Issued To (Employee / Location)</th>
+                  <th>Item Code</th>
                   <th>Item Name</th>
                   <th class="text-center">Quantity</th>
                   <th class="text-center">Returned Date</th>
@@ -752,24 +808,76 @@
       </section>
 
       <!-- ==================================================================
-           SECTION 5: PERMANENT & RETURNABLE (Worksheet 04)
+           SECTION 5: TEMPORARY ISSUANCE (GIN • Returnable Loans)
            ================================================================== -->
-      <section id="section-permanent-returnable" class="app-section space-y-4 hidden">
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3 flex-1">
+      <section id="section-permanent-returnable" class="app-section space-y-5 hidden">
+        <!-- Temporary Issuance (GIN) KPI Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total Issuances</span>
+              <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiTempTotal" class="text-2xl font-black text-slate-900 mt-2 font-mono">0</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Active &amp; returned loans</p>
+          </div>
+
+          <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Long-Term Loans</span>
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="calendar-range" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiTempLong" class="text-2xl font-black text-indigo-600 mt-2 font-mono">0</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">RETURNABLE (Long-Term Loan)</p>
+          </div>
+
+          <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Short-Term Loans</span>
+              <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+                <i data-lucide="timer" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiTempShort" class="text-2xl font-black text-sky-600 mt-2 font-mono">0</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">RETURNABLE (Short-Term Loan)</p>
+          </div>
+
+          <div class="kpi-card p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Latest GIN No</span>
+              <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="hash" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="kpiTempLatestGin" class="text-sm font-bold text-slate-800 mt-3 truncate font-mono">-</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Format: <span class="font-mono">EPEGIN(yy)(mm)(dd)-Sq</span></p>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
             <div class="relative flex-1 max-w-md">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input id="permSearchInput" type="text" placeholder="Search permanent issue records or recipient..." class="form-input pl-10 pr-4 py-2 text-xs">
+              <input id="permSearchInput" type="text" placeholder="Search by GIN #, item code, recipient or term period..." class="form-input pl-10 pr-4 py-2 text-xs">
             </div>
-            <select id="permTypeFilter" class="form-select text-xs w-44">
-              <option value="">All Types</option>
-              <option value="PERMANENT">Permanent Issue</option>
-              <option value="RETURNABLE">Returnable</option>
+            <select id="permTypeFilter" class="form-select text-xs sm:w-64">
+              <option value="">All Assignment Types</option>
+              <option value="RETURNABLE_LONG">RETURNABLE (Long-Term Loan)</option>
+              <option value="RETURNABLE_SHORT">RETURNABLE (Short-Term Loan)</option>
+            </select>
+            <select id="permTargetFilter" class="form-select text-xs sm:w-44">
+              <option value="">All Issue Targets</option>
+              <option value="EMPLOYEE">Employee</option>
+              <option value="LOCATION">Location / Center</option>
             </select>
           </div>
           <button onclick="EximusTransactions.openPermanentIssueModal()" class="btn-primary text-xs font-semibold py-2 px-4">
-            <i data-lucide="shield" class="w-4 h-4"></i>
-            New Permanent Assignment
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            + New Temporary Issuance (GIN)
           </button>
         </div>
 
@@ -778,13 +886,16 @@
             <table class="w-full text-left enterprise-table">
               <thead>
                 <tr>
+                  <th>GIN No</th>
                   <th>Date Issued</th>
-                  <th>Assigned To</th>
+                  <th>Assigned To (Employee / Location)</th>
+                  <th>Item Code</th>
                   <th>Item Name</th>
                   <th class="text-center">Quantity</th>
                   <th class="text-center">Assignment Type</th>
-                  <th class="text-center">Description</th>
+                  <th class="text-center">Term Period</th>
                   <th class="text-center">Return Status</th>
+                  <th class="text-right">Action</th>
                 </tr>
               </thead>
               <tbody id="permanentItemsTableBody">
@@ -821,10 +932,16 @@
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input id="purchaseSearchInput" type="text" placeholder="Search purchase records by item or supplier..." class="form-input pl-10 pr-4 py-2 text-xs">
           </div>
-          <button onclick="EximusTransactions.openPurchaseModal()" class="btn-primary text-xs font-semibold py-2 px-4">
-            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-            Record New Purchase
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="EximusTransactions.openPurchaseModal()" class="btn-primary text-xs font-semibold py-2 px-4">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+              Record New Purchase
+            </button>
+            <button id="btnSolarComponent" type="button" class="btn-primary text-xs font-semibold py-2 px-3.5 flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="sun" class="w-4 h-4"></i>
+              Solar Component
+            </button>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -925,30 +1042,63 @@
            SECTION 8: STOCK MOVEMENTS AUDIT LEDGER
            ================================================================== -->
       <section id="section-stock-movements" class="app-section space-y-4 hidden">
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3 flex-1">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             <div class="relative flex-1 max-w-md">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input id="movementSearchInput" type="text" placeholder="Search transactions by item or user..." class="form-input pl-10 pr-4 py-2 text-xs" oninput="EximusApp.loadMovements()">
+              <input id="movementSearchInput" type="text" placeholder="Search by item, ref #, center, or user..." class="form-input pl-10 pr-4 py-2 text-xs" oninput="EximusApp.loadMovements()">
             </div>
-            <select id="movementTypeFilter" class="form-select text-xs w-48" onchange="EximusApp.loadMovements()">
-              <option value="">All Movement Types</option>
-              <option value="INITIAL_IMPORT">Initial Import</option>
-              <option value="PURCHASE">Purchase</option>
-              <option value="ISSUE">Issue Item</option>
-              <option value="RETURN">Return Item</option>
-              <option value="PERMANENT_ISSUE">Permanent Issue</option>
-              <option value="WAREHOUSE_TRANSFER">Goods Transfer (GTN)</option>
-              <option value="GDN">Goods Dispatch (GDN)</option>
-              <option value="GRN">Goods Receive (GRN)</option>
-              <option value="GRT">Goods Return (GRT)</option>
-              <option value="ADJUSTMENT">Stock Adjustment</option>
-            </select>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="movementsResultCount" class="text-xs font-mono font-semibold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg">0 Movements</span>
+              <button onclick="EximusApp.resetMovementFilters()" class="btn-secondary text-xs font-medium py-2 px-3">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                Reset
+              </button>
+              <button onclick="EximusApp.loadMovements()" class="btn-secondary text-xs font-medium py-2 px-3">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                Refresh
+              </button>
+              <button onclick="EximusApp.exportMovementsExcel()" class="btn-primary text-xs font-semibold py-2 px-3.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                Export Excel
+              </button>
+            </div>
           </div>
-          <button onclick="EximusApp.loadMovements()" class="btn-secondary text-xs font-medium py-2 px-3">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            Refresh Audit
-          </button>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Center / Handling Point</label>
+              <select id="movementCenterFilter" class="form-select text-xs" onchange="EximusApp.loadMovements()">
+                <option value="">All Centers</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Movement Type</label>
+              <select id="movementTypeFilter" class="form-select text-xs" onchange="EximusApp.loadMovements()">
+                <option value="">All Movement Types</option>
+                <option value="INITIAL_IMPORT">Initial Import</option>
+                <option value="ADD_ITEM">Add Item</option>
+                <option value="UPDATE">Update Item</option>
+                <option value="PURCHASE">Purchase</option>
+                <option value="ISSUE">Goods Issue (GIN)</option>
+                <option value="RETURN">Return Item</option>
+                <option value="PERMANENT_ISSUE">Permanent Issue</option>
+                <option value="WAREHOUSE_TRANSFER">Goods Transfer (GTN)</option>
+                <option value="GDN">Goods Dispatch (GDN)</option>
+                <option value="GRN">Goods Receive (GRN)</option>
+                <option value="GRT">Goods Return (GRT)</option>
+                <option value="ADJUSTMENT">Stock Adjustment</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">From Date (Calendar)</label>
+              <input id="movementDateFrom" type="date" class="form-input text-xs" onchange="EximusApp.loadMovements()">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">To Date (Calendar)</label>
+              <input id="movementDateTo" type="date" class="form-input text-xs" onchange="EximusApp.loadMovements()">
+            </div>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -957,6 +1107,8 @@
               <thead>
                 <tr>
                   <th>Timestamp</th>
+                  <th>Reference No</th>
+                  <th>Center</th>
                   <th>Item Name</th>
                   <th>Movement Type</th>
                   <th class="text-center">Qty Change</th>
@@ -1045,10 +1197,6 @@
             <button id="btnNewTransfer" onclick="window.EximusTransfers.openNewTransferModal()" class="btn-primary text-xs font-semibold py-2 px-3.5 flex items-center gap-1.5 shadow-sm">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               + New Goods Transfer
-            </button>
-            <button id="btnSolarComponent" type="button" class="btn-primary text-xs font-semibold py-2 px-3.5 flex items-center gap-1.5 shadow-sm">
-              <i data-lucide="sun" class="w-4 h-4"></i>
-              Solar Component
             </button>
           </div>
         </div>
@@ -1146,7 +1294,7 @@
               <option value="available_stock">5. Available In-Stock Report</option>
               <option value="issued_items">6. Active Issued Items</option>
               <option value="return_history">7. Return History Report</option>
-              <option value="permanent_issues">8. Permanent Issues Report</option>
+              <option value="permanent_issues">8. Temporary Issuance (Loan) Report</option>
               <option value="purchase_history">9. Purchase History Report</option>
               <option value="low_stock">10. Low Stock &amp; Reorder Alert</option>
               <option value="condition_report">11. Condition &amp; Usability Report</option>
@@ -1561,35 +1709,65 @@
     </div>
   </div>
 
-  <!-- 4. Issue Item Modal -->
+  <!-- 4. New Goods Issue Note (GIN) Modal -->
   <div id="issueItemModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
-    <div class="modal-card max-w-lg w-full p-6">
+    <div class="modal-card max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-        <h3 class="text-base font-bold text-slate-900">Issue Item to Employee</h3>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">New Goods Issue Note (GIN)</h3>
+          <p class="text-[11px] text-slate-500">Reference Format: <span class="font-mono font-semibold">EPEGIN(yy)(mm)(dd)-Sq</span></p>
+        </div>
         <button onclick="EximusUtils.closeModal('issueItemModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
       <form id="issueItemForm" onsubmit="EximusTransactions.handleIssueItem(event)" class="space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">GIN Reference No *</label>
+            <input id="issueFormGinNo" type="text" required class="form-input font-mono font-bold text-blue-800" placeholder="EPEGIN261201-01">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Issue Date *</label>
+            <input id="issueFormDate" type="date" required onchange="EximusTransactions.refreshGinRefNo()" class="form-input">
+          </div>
+        </div>
+
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Select Item from Master Inventory *</label>
+          <label class="block font-semibold text-slate-700 mb-1">Select Item from Master File *</label>
           <select id="issueFormItemId" required class="form-select font-medium"></select>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <!-- Issue Target Selection: Employee vs Location / Center -->
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Recipient Employee Name *</label>
-            <input id="issueFormIssuedTo" type="text" required class="form-input" placeholder="e.g. Danushka, Site Team">
+            <label class="block font-semibold text-slate-700 mb-1">Issue Target (Employee or Location) *</label>
+            <select id="issueFormTargetType" required onchange="EximusTransactions.onIssueTargetTypeChange()" class="form-select font-semibold text-blue-900">
+              <option value="EMPLOYEE">Employee (Staff / Engineer)</option>
+              <option value="LOCATION">Location / Center / Site</option>
+            </select>
           </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Quantity to Issue *</label>
-            <input id="issueFormQuantity" type="number" min="1" required class="form-input font-bold" value="1">
+
+          <div id="issueTargetEmployeeWrap">
+            <label class="block font-semibold text-slate-700 mb-1">Recipient Employee Name *</label>
+            <input id="issueFormIssuedTo" type="text" required class="form-input" placeholder="e.g. Mr. Danushka, Field Engineer">
+          </div>
+
+          <div id="issueTargetLocationWrap" class="hidden space-y-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Target Location / Center / Site *</label>
+              <select id="issueFormTargetLocation" onchange="EximusTransactions.onIssueTargetLocationChange()" class="form-select"></select>
+            </div>
+            <div id="issueFormCustomLocationWrap" class="hidden">
+              <label class="block font-semibold text-slate-700 mb-1">Custom Location / Site Name *</label>
+              <input id="issueFormCustomLocation" type="text" class="form-input" placeholder="e.g. CRN2500073P - Solar Site">
+            </div>
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Issue Date *</label>
-            <input id="issueFormDate" type="date" required class="form-input">
+            <label class="block font-semibold text-slate-700 mb-1">Quantity to Issue *</label>
+            <input id="issueFormQuantity" type="number" min="1" required class="form-input font-bold" value="1">
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Expected Return Date</label>
@@ -1604,7 +1782,7 @@
 
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
           <button type="button" onclick="EximusUtils.closeModal('issueItemModal')" class="btn-secondary">Cancel</button>
-          <button type="submit" class="btn-primary">Confirm Issue</button>
+          <button type="submit" class="btn-primary font-semibold">Confirm &amp; Issue GIN</button>
         </div>
       </form>
     </div>
@@ -1620,6 +1798,7 @@
 
       <form onsubmit="EximusTransactions.handleProcessReturn(event)" class="space-y-4 text-xs">
         <input type="hidden" id="returnModalIssueId">
+        <input type="hidden" id="returnModalStore" value="issued_items">
 
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
           <p class="text-slate-500">Item: <strong id="returnModalItemName" class="text-slate-900">-</strong></p>
@@ -1661,53 +1840,99 @@
     </div>
   </div>
 
-  <!-- 6. Permanent Issue Modal -->
+  <!-- 6. Temporary Issuance (GIN) Modal -->
   <div id="permanentIssueModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
-    <div class="modal-card max-w-lg w-full p-6">
+    <div class="modal-card max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-        <h3 class="text-base font-bold text-slate-900">Permanent Item Assignment</h3>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">New Temporary Issuance (GIN)</h3>
+          <p class="text-[11px] text-slate-500">Reference Format: <span class="font-mono font-semibold">EPEGIN(yy)(mm)(dd)-Sq</span></p>
+        </div>
         <button onclick="EximusUtils.closeModal('permanentIssueModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
       <form id="permIssueForm" onsubmit="EximusTransactions.handlePermanentIssue(event)" class="space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">GIN Reference No *</label>
+            <input id="permFormGinNo" type="text" required class="form-input font-mono font-bold text-blue-800" placeholder="EPEGIN261201-01">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Assignment Date *</label>
+            <input id="permFormDate" type="date" required onchange="EximusTransactions.refreshTempGinRefNo()" class="form-input">
+          </div>
+        </div>
+
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Select Item to Assign *</label>
+          <label class="block font-semibold text-slate-700 mb-1">Select Item from Master File *</label>
           <select id="permFormItemId" required class="form-select font-medium"></select>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <!-- Issue Target Selection: Employee vs Location / Center -->
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Recipient Name *</label>
-            <input id="permFormRecipient" type="text" required class="form-input" placeholder="e.g. Mr. Danushka">
+            <label class="block font-semibold text-slate-700 mb-1">Issue Target (Employee or Location) *</label>
+            <select id="permFormTargetType" required onchange="EximusTransactions.onPermTargetTypeChange()" class="form-select font-semibold text-blue-900">
+              <option value="EMPLOYEE">Employee (Staff / Engineer)</option>
+              <option value="LOCATION">Location / Center / Site</option>
+            </select>
           </div>
+
+          <div id="permTargetEmployeeWrap">
+            <label class="block font-semibold text-slate-700 mb-1">Recipient Employee Name *</label>
+            <input id="permFormRecipient" type="text" required class="form-input" placeholder="e.g. Mr. Danushka, Senior Site Engineer">
+          </div>
+
+          <div id="permTargetLocationWrap" class="hidden space-y-2">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Target Location / Center / Site *</label>
+              <select id="permFormTargetLocation" onchange="EximusTransactions.onPermTargetLocationChange()" class="form-select"></select>
+            </div>
+            <div id="permFormCustomLocationWrap" class="hidden">
+              <label class="block font-semibold text-slate-700 mb-1">Custom Location / Site Name *</label>
+              <input id="permFormCustomLocation" type="text" class="form-input" placeholder="e.g. CRN2500073P - Solar Site">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Quantity *</label>
             <input id="permFormQuantity" type="number" min="1" required class="form-input font-bold" value="1">
           </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Assignment Date *</label>
-            <input id="permFormDate" type="date" required class="form-input">
-          </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Assignment Type *</label>
-            <select id="permFormIssueType" required class="form-select">
-              <option value="PERMANENT">PERMANENT ISSUE (No Return Required)</option>
-              <option value="RETURNABLE">RETURNABLE (Long-term Loan)</option>
+            <select id="permFormIssueType" required onchange="EximusTransactions.onPermTypeChange()" class="form-select font-semibold">
+              <option value="RETURNABLE_LONG">RETURNABLE (Long-Term Loan)</option>
+              <option value="RETURNABLE_SHORT">RETURNABLE (Short-Term Loan)</option>
             </select>
           </div>
         </div>
 
         <div>
+          <label class="block font-semibold text-slate-700 mb-1">Term Period *</label>
+          <input id="permFormTermPeriod" type="text" required list="termPeriodPresets" class="form-input font-semibold" placeholder="e.g. 14 Days, 3 Months, 6 Months, 1 Year">
+          <datalist id="termPeriodPresets">
+            <option value="3 Days">
+            <option value="7 Days">
+            <option value="14 Days">
+            <option value="1 Month">
+            <option value="3 Months">
+            <option value="6 Months">
+            <option value="1 Year">
+            <option value="2 Years">
+          </datalist>
+          <p class="text-[11px] text-slate-400 mt-1">Specify the loan duration before expected return</p>
+        </div>
+
+        <div>
           <label class="block font-semibold text-slate-700 mb-1">Authorization Remarks</label>
-          <input id="permFormNotes" type="text" class="form-input" placeholder="e.g. Authorized permanent safety kit assignment">
+          <input id="permFormNotes" type="text" class="form-input" placeholder="e.g. Temporary safety kit or project loan">
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
           <button type="button" onclick="EximusUtils.closeModal('permanentIssueModal')" class="btn-secondary">Cancel</button>
-          <button type="submit" class="btn-primary">Confirm Assignment</button>
+          <button type="submit" class="btn-primary font-semibold">Confirm &amp; Issue GIN</button>
         </div>
       </form>
     </div>
