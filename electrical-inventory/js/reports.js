@@ -256,20 +256,27 @@ const EximusReports = {
         break;
 
       case "permanent_issues":
-        reportTitle = "Permanent Issues Ledger";
-        reportDesc = "Listing of equipment and tools assigned permanently to staff (no return required).";
-        data = perm;
+        reportTitle = "Temporary Issuance (GIN • Returnable Loans) Ledger";
+        reportDesc = "Listing of equipment and tools issued on returnable Long-Term or Short-Term loans.";
+        data = perm.map((i) => ({
+          ...i,
+          gin_no: i.gin_no || i.id,
+          issue_type: i.issue_type === "RETURNABLE_SHORT" ? "RETURNABLE (Short-Term Loan)" : "RETURNABLE (Long-Term Loan)",
+          term_period: i.term_period || "6 Months"
+        }));
         columns = [
+          { key: "gin_no", label: "GIN No" },
           { key: "date_issued", label: "Date Issued" },
           { key: "issued_to", label: "Assigned To" },
           { key: "item_name", label: "Item Description" },
           { key: "quantity", label: "Quantity" },
           { key: "issue_type", label: "Assignment Type" },
+          { key: "term_period", label: "Term Period" },
           { key: "remarks", label: "Remarks" }
         ];
         summaryStats = {
-          "Total Permanent Assignments": data.length,
-          "Units Permanently Assigned": data.reduce((acc, i) => acc + (Number(i.quantity) || 0), 0)
+          "Total Temporary Issuances": data.length,
+          "Units On Returnable Loan": data.reduce((acc, i) => acc + (Number(i.quantity) || 0), 0)
         };
         break;
 
