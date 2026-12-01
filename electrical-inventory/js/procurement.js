@@ -507,6 +507,8 @@ class ProcurementManager {
           timestamp: new Date().toISOString(),
           item_id: master.id,
           item_name: master.item_name,
+          center_id: centerId,
+          center_name: centerName,
           type: docType,
           quantity_change: meta.stockEffect === "DEDUCT" ? -li.quantity : li.quantity,
           balance_after: master.quantity,
