@@ -292,13 +292,17 @@ window.EXIMUS_WORKSHEET_01_RECORDS = [
   { section_no: 22, location: "Benz Bag", item_code: "ELE-00V", component: "Rubber bush covers", condition: "NEW", quantity: 16, unit: "Pcs" }
 ];
 
-// Worksheet 03: Issued Items (Original Records)
+// Worksheet 03: Issued Items / Goods Issue Notes (GIN)
 window.EXIMUS_ISSUED_ITEMS = [
   {
     id: "ISS-001",
+    gin_no: "EPEGIN260702-01",
     date_issued: "2026-07-02",
+    issue_target_type: "EMPLOYEE",
+    issue_target_name: "Field Engineering Team",
     issued_to: "Field Engineering Team",
     item_id: "MAT-134",
+    item_code: "ELE-00J-01",
     item_name: "Saftey Helmets",
     description: "Site Safety PPE - Construction Project A",
     quantity: 6,
@@ -310,9 +314,13 @@ window.EXIMUS_ISSUED_ITEMS = [
   },
   {
     id: "ISS-002",
+    gin_no: "EPEGIN260702-02",
     date_issued: "2026-07-02",
+    issue_target_type: "EMPLOYEE",
+    issue_target_name: "Field Engineering Team",
     issued_to: "Field Engineering Team",
     item_id: "MAT-127",
+    item_code: "ELE-00F-07",
     item_name: "Safety Jackets",
     description: "High-Visibility Safety Vests - Site Deployment",
     quantity: 4,
@@ -324,33 +332,47 @@ window.EXIMUS_ISSUED_ITEMS = [
   }
 ];
 
-// Worksheet 04: PermanetReturnable (Original Records)
+// Worksheet 04: Temporary Issuance (GIN • Returnable Loans)
 window.EXIMUS_PERMANENT_RETURNABLE = [
   {
-    id: "PR-001",
+    id: "TMP-001",
+    gin_no: "EPEGIN260710-01",
     date_issued: "2026-07-10",
+    issue_target_type: "EMPLOYEE",
+    issue_target_name: "Mr. Danushka",
     issued_to: "Mr. Danushka",
     item_id: "MAT-134",
-    item_name: "Saftey Helmets",
-    description: "Permanently Issued",
-    issue_type: "PERMANENT",
+    item_code: "ELE-00F-01",
+    item_name: "Safety Helmets",
+    unit: "Pcs",
+    description: "RETURNABLE (Long-Term Loan)",
+    issue_type: "RETURNABLE_LONG",
+    term_period: "6 Months",
     quantity: 1,
+    returned_quantity: 0,
     returned_date: null,
-    status: "PERMANENTLY_ISSUED",
-    remarks: "Permanent issue to Senior Site Engineer Mr. Danushka"
+    status: "PENDING",
+    remarks: "Long-term returnable safety kit loan to Senior Site Engineer Mr. Danushka"
   },
   {
-    id: "PR-002",
+    id: "TMP-002",
+    gin_no: "EPEGIN260710-02",
     date_issued: "2026-07-10",
+    issue_target_type: "EMPLOYEE",
+    issue_target_name: "Mr. Danushka",
     issued_to: "Mr. Danushka",
     item_id: "MAT-127",
-    item_name: "Saftey Jacket",
-    description: "Permanently Issued",
-    issue_type: "PERMANENT",
+    item_code: "ELE-00F-07",
+    item_name: "Safety Jackets",
+    unit: "Pcs",
+    description: "RETURNABLE (Long-Term Loan)",
+    issue_type: "RETURNABLE_LONG",
+    term_period: "6 Months",
     quantity: 1,
+    returned_quantity: 0,
     returned_date: null,
-    status: "PERMANENTLY_ISSUED",
-    remarks: "Permanent issue to Senior Site Engineer Mr. Danushka"
+    status: "PENDING",
+    remarks: "Long-term returnable safety vest loan to Senior Site Engineer Mr. Danushka"
   }
 ];
 
