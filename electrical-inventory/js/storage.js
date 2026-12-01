@@ -134,6 +134,8 @@ class StorageEngine {
             console.log(`Database loaded with ${itemCount} master items.`);
             await this.migrateToV2Schema();
             await this.migrateToV3Procurement();
+            await this.migrateToV4Gin();
+            await this.migrateToV5TempIssuance();
           }
           await this.loadCustomConfigs();
         } catch (initErr) {
@@ -383,6 +385,100 @@ class StorageEngine {
     });
   }
 
+  // Migrate existing issued_items to Goods Issue Note (GIN) format with EPEGIN(yy)(mm)(dd)-Sq & target type
+  async migrateToV4Gin() {
+    const ginFlag = await this.getById("app_settings", "gin_schema_version");
+    if (ginFlag && ginFlag.value === "4.0.0") return;
+
+    const [issued, masterItems] = await Promise.all([
+      this.getAll("issued_items"),
+      this.getAll("master_items")
+    ]);
+    const usedNos = issued.map((i) => i.gin_no).filter(Boolean);
+
+    for (const iss of issued) {
+      let changed = false;
+      if (!iss.gin_no) {
+        const d = iss.date_issued || "2026-07-02";
+        iss.gin_no = this.buildDatedDocNo("EPEGIN", d, usedNos);
+        usedNos.push(iss.gin_no);
+        changed = true;
+      }
+      if (!iss.issue_target_type) {
+        iss.issue_target_type = "EMPLOYEE";
+        iss.issue_target_name = iss.issued_to || "Staff";
+        changed = true;
+      }
+      if (!iss.item_code) {
+        const m = masterItems.find((x) => x.id === iss.item_id || x.item_name === iss.item_name);
+        if (m) {
+          iss.item_code = m.item_code || m.id;
+          changed = true;
+        }
+      }
+      if (changed) await this.put("issued_items", iss);
+    }
+
+    await this.put("app_settings", {
+      key: "gin_schema_version",
+      value: "4.0.0"
+    });
+  }
+
+  // Migrate legacy Permanent & Returnable records to Temporary Issuance (GIN) with Long/Short-Term Loan & Term Period
+  async migrateToV5TempIssuance() {
+    const tempFlag = await this.getById("app_settings", "temp_issuance_schema_version");
+    if (tempFlag && tempFlag.value === "5.0.0") return;
+
+    const [tempList, issuedList, masterItems] = await Promise.all([
+      this.getAll("permanent_returnable"),
+      this.getAll("issued_items"),
+      this.getAll("master_items")
+    ]);
+    const usedNos = [
+      ...issuedList.map((i) => i.gin_no),
+      ...tempList.map((t) => t.gin_no)
+    ].filter(Boolean);
+
+    for (const rec of tempList) {
+      let changed = false;
+      if (!rec.gin_no) {
+        const d = rec.date_issued || "2026-07-10";
+        rec.gin_no = this.buildDatedDocNo("EPEGIN", d, usedNos);
+        usedNos.push(rec.gin_no);
+        changed = true;
+      }
+      if (rec.issue_type !== "RETURNABLE_LONG" && rec.issue_type !== "RETURNABLE_SHORT") {
+        rec.issue_type = "RETURNABLE_LONG";
+        rec.description = "RETURNABLE (Long-Term Loan)";
+        if (rec.status === "PERMANENTLY_ISSUED") rec.status = "PENDING";
+        changed = true;
+      }
+      if (!rec.term_period) {
+        rec.term_period = rec.issue_type === "RETURNABLE_SHORT" ? "14 Days" : "6 Months";
+        changed = true;
+      }
+      if (!rec.issue_target_type) {
+        rec.issue_target_type = "EMPLOYEE";
+        rec.issue_target_name = rec.issued_to || "Staff";
+        changed = true;
+      }
+      if (!rec.item_code) {
+        const m = masterItems.find((x) => x.id === rec.item_id || x.item_name === rec.item_name);
+        if (m) {
+          rec.item_code = m.item_code || m.id;
+          changed = true;
+        }
+      }
+      if (changed) await this.put("permanent_returnable", rec);
+    }
+
+    await this.put("app_settings", {
+      key: "temp_issuance_schema_version",
+      value: "5.0.0"
+    });
+  }
+
   // Load customizable filter/taxonomy lists from app_settings into window.EPE_CONFIG
   async loadCustomConfigs() {
     if (!window.EPE_CONFIG) return;
@@ -440,6 +536,18 @@ class StorageEngine {
     if (docType === "GTN") {
       const transfers = await this.getAll("warehouse_transfers");
       return this.buildDatedDocNo("EPEGTN", cleanDate, transfers.map((t) => t.transfer_no));
+    }
+
+    if (docType === "GIN") {
+      const [issued, temp] = await Promise.all([
+        this.getAll("issued_items"),
+        this.getAll("permanent_returnable")
+      ]);
+      const allGinNos = [
+        ...issued.map((i) => i.gin_no),
+        ...temp.map((t) => t.gin_no)
+      ].filter(Boolean);
+      return this.buildDatedDocNo("EPEGIN", cleanDate, allGinNos);
     }
 
     const prefixMap = {
@@ -786,12 +894,15 @@ class StorageEngine {
       timestamp: new Date().toISOString(),
       item_id: item.id,
       item_name: item.item_name,
+      center_id: from_warehouse_id,
+      to_center_id: to_warehouse_id,
+      center_name: `${fromWh.name} → ${toWh.name}`,
       type: "WAREHOUSE_TRANSFER",
       quantity_change: 0,
       balance_after: totalQty,
       performed_by: authorized_by,
       reference_id: trfNumber,
-      notes: `Warehouse Transfer (${trfNumber}): Moved ${qty} ${item.unit || "units"} from '${fromWh.name}' to '${toWh.name}'. Logistics: ${driver_info || "Direct Handover"}`
+      notes: `Goods Transfer (${trfNumber}): Moved ${qty} ${item.unit || "units"} from '${fromWh.name}' to '${toWh.name}'. Logistics: ${driver_info || "Direct Handover"}`
     });
 
     this.dispatchStorageChange("warehouse_transfers", "execute", transferRecord);
@@ -922,9 +1033,11 @@ class StorageEngine {
       notes: `Restored ${jsonData.master_items.length} master items using mode: ${mode}.`
     });
 
-    // Auto-upgrade legacy backup snapshots to v2.0 schema if needed
+    // Auto-upgrade legacy backup snapshots to v2.0-v5.0 schemas if needed
     await this.migrateToV2Schema();
     await this.migrateToV3Procurement();
+    await this.migrateToV4Gin();
+    await this.migrateToV5TempIssuance();
     await this.loadCustomConfigs();
 
     this.dispatchStorageChange("all", "restore", null);
